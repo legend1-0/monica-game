@@ -473,7 +473,7 @@ const game = {
   aiLevel(f) { return this.mode === 'watch' ? 6 : [2, 5, 8][this.difficulty]; },
   start(mode, p1id, p2id) {
     this.mode = mode;
-    const ai1 = mode === 'watch', ai2 = mode !== 'versus';
+    const ai1 = mode === 'watch', ai2 = true;
     this.pads[0].alsoArrows = mode !== 'versus';
     this.fighters = [new Fighter(p1id, 0, this.pads[0], ai1), new Fighter(p2id, 1, this.pads[1], ai2)];
     this.round = 1; this.newRound();
@@ -657,14 +657,14 @@ const game = {
     const S = this.scene;
     if (S === 'title') {
       if (this.titlePhase === 0) { if (any || tap !== undefined) { this.titlePhase = 1; this.menuIdx = 0; audio.play('select'); } return; }
-      if (up) { this.menuIdx = (this.menuIdx + 3) % 4; audio.play('menu'); }
-      if (down) { this.menuIdx = (this.menuIdx + 1) % 4; audio.play('menu'); }
+      if (up) { this.menuIdx = (this.menuIdx + 2) % 3; audio.play('menu'); }
+      if (down) { this.menuIdx = (this.menuIdx + 1) % 3; audio.play('menu'); }
       if (back) { this.titlePhase = 0; return; }
       const pick = tap !== undefined ? tap : ok ? this.menuIdx : -1;
       if (pick < 0) return;
       audio.play('select');
-      if (pick === 3) return this.go('moves');
-      this.mode = ['cpu', 'versus', 'watch'][pick];
+      if (pick === 2) return this.go('moves');
+      this.mode = ['cpu', 'watch'][pick];
       this.go('select', () => { this.selIdx = [0, 1]; this.selDone = [false, this.mode !== 'versus']; });
     } else if (S === 'moves') {
       if (ok || back || tap !== undefined) this.go('title', () => { this.titlePhase = 1; });
@@ -925,18 +925,19 @@ function drawTitle() {
   if (game.titlePhase === 0) {
     if ((game.t >> 5) % 2 === 0) { slant(W / 2 - 80, 186, 160, 26, 8, UI.ink); dtext(IS_TOUCH ? 'TAP TO START' : 'PRESS ENTER', W / 2 + 4, 199, 14, UI.light, 'center', null); }
     hits.push([0, 0, W, H, 0]);
-  } else menuList(['1 PLAYER VS CPU', '2 PLAYERS', 'WATCH CPU VS CPU', 'MOVE LIST'], W / 2, 162, 23, game.menuIdx);
+  } else menuList(['1 PLAYER VS CPU', 'WATCH CPU VS CPU', 'MOVE LIST'], W / 2, 168, 26, game.menuIdx);
   slant(W / 2 - 110, H - 22, 220, 16, 5, UI.ink);
   text('ORIGINAL PIXEL ART  ·  LAGOS 2026', W / 2, H - 20, 8, UI.light, 'center');
 }
 const MOVES = {
-  monica: [['INSTANT PAYOUT', 'SP  or  QCF + P'], ['ZERO-FEE KICK', 'DOWN+SP  or  QCF + K'], ['60S TO CASH  (SUPER)', 'SUPER  or  QCFx2 + LP+HP'], ['KYC CHECK  (THROW)', 'FWD + HP up close'], ['FAST TRANSFER', 'FWD FWD  (dash)']],
-  vendor: [['PARALLEL RATE RUSH', 'SP  or  QCF + P'], ['PRICE CRASH', 'DOWN+SP  or  QCF + K'], ['HIDDEN CHARGES', 'BACK+SP  or  [BACK] FWD + LP'], ['THE FINAL PRICE', 'DOWN+SUPER  or  D D + LP+HP'], ['MARKET OVERLOAD  (SUPER)', 'SUPER  or  QCFx2 + LK+HK'], ['FEED ME YOUR FEES  (THROW)', 'FWD + HP up close']],
+  monica: [['INSTANT PAYOUT', 'SPECIAL  or  QCF + □ / △'], ['ZERO-FEE KICK', 'DOWN+SPECIAL  or  QCF + ✕ / ○'], ['60S TO CASH  (SUPER)', 'SUPER  or  QCFx2 + □+△'], ['KYC CHECK  (THROW)', 'FWD + △ up close'], ['FAST TRANSFER', 'FWD FWD  (dash)']],
+  vendor: [['PARALLEL RATE RUSH', 'SPECIAL  or  QCF + □ / △'], ['PRICE CRASH', 'DOWN+SPECIAL  or  QCF + ✕ / ○'], ['HIDDEN CHARGES', 'BACK+SPECIAL  or  [BACK] FWD + □'], ['THE FINAL PRICE', 'DOWN+SUPER  or  D D + □+△'], ['MARKET OVERLOAD  (SUPER)', 'SUPER  or  QCFx2 + ✕+○'], ['FEED ME YOUR FEES  (THROW)', 'FWD + △ up close']],
 };
 const BASICS = {
-  monica: ['LP SATOSHI JAB', 'HP BULL RUN', 'LK USDT SNAP', 'HK LIVE RATE KICK', 'DOWN LOW FEE SWEEP', 'AIR TO THE MOON'],
-  vendor: ['LP HAGGLE JAB', 'HP MARKUP HAYMAKER', 'LK SHIN TAX', 'HK STALL KICK', 'DOWN BODY BARGAIN', 'AIR HAMMER PRICE'],
+  monica: ['□ SATOSHI JAB', '△ BULL RUN', '✕ USDT SNAP', '○ LIVE RATE KICK', 'DOWN LOW FEE SWEEP', 'AIR TO THE MOON'],
+  vendor: ['□ HAGGLE JAB', '△ MARKUP HAYMAKER', '✕ SHIN TAX', '○ STALL KICK', 'DOWN BODY BARGAIN', 'AIR HAMMER PRICE'],
 };
+const SHAPE_COL = { '□': '#C8508F', '△': '#2A9A6E', '✕': '#3F72C4', '○': '#D9483B' };
 function drawMoveList(inPause) {
   paper();
   dtext('MOVE LIST', W / 2, 26, 24, UI.ink, 'center', null);
@@ -946,10 +947,10 @@ function drawMoveList(inPause) {
     slant(x - 6, 50, 290, 24, 8, CHAR[id].barDark);
     dtext(CHAR[id].name, x + 8, 62, 14, UI.light, 'left', null);
     MOVES[id].forEach(([n, i], r) => { text(n, x, 82 + r * 25, 8, UI.ink, 'left'); text(i, x, 94 + r * 25, 8, UI.muted, 'left'); });
-    BASICS[id].forEach((b, r) => { const [btn, ...nm] = b.split(' '); const bx = x + (r % 2) * 150, by = 238 + Math.floor(r / 2) * 14; ctx.font = bodyFont(8); const bw = ctx.measureText(btn).width; text(btn, bx, by, 8, CHAR[id].bar, 'left'); text(nm.join(' '), bx + bw + 6, by, 8, UI.ink, 'left'); });
+    BASICS[id].forEach((b, r) => { const [btn, ...nm] = b.split(' '); const bx = x + (r % 2) * 150, by = 238 + Math.floor(r / 2) * 14; ctx.font = bodyFont(8); const bw = ctx.measureText(btn).width; text(btn, bx, by, 8, SHAPE_COL[btn] || CHAR[id].bar, 'left'); text(nm.join(' '), bx + bw + 6, by, 8, UI.ink, 'left'); });
   });
   slant(18, 290, W - 36, 46, 8, UI.ink);
-  text('MOVE  WASD / ARROWS     PUNCH  U I     KICK  J K     SPECIAL  O     SUPER  L', W / 2, 297, 8, UI.light, 'center');
+  text('MOVE  WASD / ARROWS     □ U     △ I     ✕ J     ○ K     SPECIAL  O     SUPER  L     GAMEPAD WORKS TOO', W / 2, 297, 8, UI.light, 'center');
   text('BLOCK: hold back  ·  COMBOS: light > heavy > special > super  ·  PAUSE: Esc', W / 2, 315, 8, UI.line, 'center');
   hits = [[0, 0, W, H, 0]];
 }

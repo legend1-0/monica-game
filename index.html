@@ -69,15 +69,18 @@ canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp
 #dpad .knob { width: 56px; height: 56px; border-radius: 50%; background: rgba(243, 230, 240, 0.35); pointer-events: none; }
 #btns {
   position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  display: grid; grid-template-columns: repeat(3, 58px); gap: 8px; pointer-events: auto;
+  display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 4px; pointer-events: auto;
+  grid-template-areas: "sp tri su" "sq . ci" ". cr .";
 }
 #btns button {
-  width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(243, 230, 240, 0.35);
-  background: rgba(31, 27, 22, 0.5); color: var(--text); font: 700 12px/1.1 var(--pixel); touch-action: none;
+  width: 56px; height: 56px; border-radius: 50%; border: 3px solid rgba(31, 27, 22, 0.55);
+  background: rgba(242, 238, 230, 0.78); color: var(--ink); font: 700 26px/1 system-ui, sans-serif; touch-action: none;
 }
-#btns button.p { border-color: rgba(131, 217, 39, 0.7); }
-#btns button.k { border-color: rgba(238, 140, 72, 0.7); }
-#btns button.down { background: rgba(243, 230, 240, 0.45); color: var(--ink); }
+#btns .tri { grid-area: tri; color: #2A9A6E; } #btns .sq { grid-area: sq; color: #C8508F; }
+#btns .ci { grid-area: ci; color: #D9483B; } #btns .cr { grid-area: cr; color: #3F72C4; }
+#btns .sp, #btns .su { font: 700 11px/1 var(--pixel); color: var(--ink); }
+#btns .sp { grid-area: sp; } #btns .su { grid-area: su; background: rgba(233, 169, 58, 0.85); }
+#btns button.down { background: var(--ink); color: var(--paper); }
 @media (prefers-reduced-motion: reduce) { #dpad .knob { transition: none; } }
 </style>
 </head>
@@ -97,12 +100,12 @@ canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp
   <div id="touchpad" hidden>
     <div id="dpad" aria-label="Move"><div class="knob"></div></div>
     <div id="btns">
-      <button type="button" class="p" data-k="x">LP</button>
-      <button type="button" class="p" data-k="y">HP</button>
-      <button type="button" data-k="s">SP</button>
-      <button type="button" class="k" data-k="a">LK</button>
-      <button type="button" class="k" data-k="b">HK</button>
-      <button type="button" data-k="u">SUPER</button>
+      <button type="button" class="tri" data-k="y" aria-label="Triangle: heavy punch">△</button>
+      <button type="button" class="sq" data-k="x" aria-label="Square: light punch">□</button>
+      <button type="button" class="ci" data-k="b" aria-label="Circle: heavy kick">○</button>
+      <button type="button" class="cr" data-k="a" aria-label="Cross: light kick">✕</button>
+      <button type="button" class="sp" data-k="s">SPECIAL</button>
+      <button type="button" class="su" data-k="u">SUPER</button>
     </div>
   </div>
 </div>
