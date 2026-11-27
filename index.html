@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Monica vs The Vendor</title>
+<meta name="description" content="A pixel-art 2D fighting game: Monica the Lagos fintech prodigy against The Vendor. Play in your browser vs the CPU, with a friend, or watch.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+/* Layout: one full-window arcade screen, the 640x360 canvas centred and scaled, a slim control bar under it,
+   and a touch pad that appears only on touch screens. Single deliberate dark look (arcade cabinet at night). */
+:root {
+  --ink: #1B0F1F;      /* cabinet black, matches the in-game outline shadows */
+  --panel: #2A1A30;    /* control bar */
+  --text: #F3E6F0;
+  --muted: #B9A6C0;
+  --lime: #83D927;     /* Monica accent */
+  --orange: #EE8C48;   /* Vendor accent */
+  --pixel: "Press Start 2P", ui-monospace, "Courier New", monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--ink); color: var(--text); font-family: var(--pixel);
+  overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none;
+}
+#app {
+  height: 100%; display: flex; flex-direction: column;
+  padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+}
+#stagewrap { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
+canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: var(--ink); max-width: 100%; }
+#err { position: absolute; inset: auto 16px 16px; margin: 0; color: var(--orange); font-size: 10px; line-height: 1.6; text-align: center; }
+#bar {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between;
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--panel); font-size: 9px; letter-spacing: 0.04em;
+}
+#bar .name b:first-child { color: var(--lime); }
+#bar .name b:last-child { color: var(--orange); }
+#bar .hint { color: var(--muted); }
+#bar .tools { display: flex; gap: 8px; }
+#bar button {
+  font: inherit; color: var(--text); background: var(--ink); border: 2px solid #4A3552; padding: 6px 10px; cursor: pointer;
+}
+#bar button:hover { border-color: var(--lime); }
+#bar button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+@media (max-width: 720px) { #bar .hint { display: none; } }
+@media (max-height: 420px) and (pointer: coarse) { #bar { display: none; } }
+
+/* touch controls */
+#touchpad { position: fixed; inset: auto 0 0 0; height: 0; pointer-events: none; z-index: 5; }
+#dpad {
+  position: fixed; left: max(18px, env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  width: 132px; height: 132px; border-radius: 50%; background: rgba(42, 26, 48, 0.55); border: 2px solid rgba(243, 230, 240, 0.25);
+  pointer-events: auto; touch-action: none; display: grid; place-items: center;
+}
+#dpad .knob { width: 56px; height: 56px; border-radius: 50%; background: rgba(243, 230, 240, 0.35); pointer-events: none; }
+#btns {
+  position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-columns: repeat(3, 58px); gap: 8px; pointer-events: auto;
+}
+#btns button {
+  width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(243, 230, 240, 0.35);
+  background: rgba(42, 26, 48, 0.6); color: var(--text); font: 8px/1.2 var(--pixel); touch-action: none;
+}
+#btns button.p { border-color: rgba(131, 217, 39, 0.7); }
+#btns button.k { border-color: rgba(238, 140, 72, 0.7); }
+#btns button.down { background: rgba(243, 230, 240, 0.45); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { #dpad .knob { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stagewrap">
+    <canvas id="game" width="640" height="360" aria-label="Monica vs The Vendor game screen"></canvas>
+    <p id="err" role="alert"></p>
+  </div>
+  <div id="bar">
+    <span class="name"><b>MONICA</b> VS <b>THE VENDOR</b></span>
+    <span class="hint">Move WASD/Arrows · Punch U I · Kick J K · Special O · Super L · Pause Esc</span>
+    <span class="tools">
+      <button id="btn-sound" type="button">Sound: on</button>
+      <button id="btn-full" type="button">Fullscreen</button>
+    </span>
+  </div>
+  <div id="touchpad" hidden>
+    <div id="dpad" aria-label="Move"><div class="knob"></div></div>
+    <div id="btns">
+      <button type="button" class="p" data-k="x">LP</button>
+      <button type="button" class="p" data-k="y">HP</button>
+      <button type="button" data-k="s">SP</button>
+      <button type="button" class="k" data-k="a">LK</button>
+      <button type="button" class="k" data-k="b">HK</button>
+      <button type="button" data-k="u">SUPER</button>
+    </div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
