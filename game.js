@@ -16,7 +16,7 @@ const CHAR = {
     id: 'monica', name: 'MONICA', life: 950, atk: 100, def: 95, walkF: 4.6, walkB: -4.0,
     jumpY: -15.4, jumpF: 4.6, jumpB: -4.6, grav: 0.86, front: 26, back: 24, spark: 6030,
     accent: '#83D927', bar: '#1FB84F', barDark: '#056A2B',
-    rush: 1000, hop: 1100, sup: 3000, rushName: 'RELAY RUSH', hopName: 'FLYING RELAY KICK', supName: '60 SECONDS EXECUTION',
+    rush: 1000, hop: 1100, sup: 3000, rushName: 'RELAY RUSH', hopName: 'FLYING RELAY KICK', supName: '60S TO CASH',
     moves: {
       200: { anim: 200, pw: 30, hits: [{ e: 3, d: 25, g: 'M', k: 0, v: 4, av: [2, -4], p: 8 }] },
       210: { anim: 210, pw: 45, hits: [{ e: 4, d: 70, g: 'M', k: 2, v: 7, av: [3.5, -4], p: 10 }] },
@@ -199,79 +199,26 @@ const audio = {
     else if (type === 'swing') { noise(0.06, 0.08, 6000); }
     else if (type === 'super') { tone(200, 1200, 0.5, 0.15, 'sawtooth'); }
     else if (type === 'ko') { tone(400, 60, 0.9, 0.25, 'sawtooth'); noise(0.5, 0.4, 900); }
-    else if (type === 'menu') { tone(660, 880, 0.06, 0.08); }
+    else if (type === 'menu') { tone(660, 880, 0.05, 0.06); }
+    else if (type === 'select') { tone(523, 1046, 0.12, 0.09); }
     else if (type === 'round') { tone(523, 523, 0.12, 0.1); setTimeout(() => this.ctx && tone(784, 784, 0.2, 0.1), 0); }
   },
 };
 
-// ------------------------------------------------------------------ stage (procedural pixel art: Lagos market street at dusk)
-const stage = {};
-function buildStage() {
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
-  let rnd = 7; const r = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
-  // sky
-  const [sky, s] = mk(W, H);
-  const bands = ['#1E1433', '#2A1840', '#3B1D4A', '#55234F', '#732C52', '#93384F', '#B4504D', '#CF6E55', '#E39A6A'];
-  bands.forEach((col, i) => { s.fillStyle = col; s.fillRect(0, i * 24, W, 24); });
-  s.fillStyle = '#E39A6A'; s.fillRect(0, bands.length * 24, W, H);
-  s.fillStyle = '#F6C27D'; for (let y = 0; y < 22; y++) { const hw = Math.round(Math.sqrt(22 * 22 - (22 - y) ** 2)); s.fillRect(470 - hw, 176 + y, hw * 2, 1); } // setting sun
-  s.fillStyle = '#E8B4D8'; for (let i = 0; i < 40; i++) s.fillRect(Math.floor(r() * W), Math.floor(r() * 90), 1, 1);
-  stage.sky = sky;
-  // far skyline (parallax 0.35)
-  const fw = Math.ceil(W + (STAGE_W - W) * 0.35) + 2;
-  const [far, f] = mk(fw, H);
-  let x = 0;
-  while (x < fw) {
-    const bw = 18 + Math.floor(r() * 34), bh = 50 + Math.floor(r() * 90);
-    f.fillStyle = '#2C1A3A'; f.fillRect(x, 232 - bh, bw, bh + 10);
-    f.fillStyle = '#F2C46D';
-    for (let wy = 232 - bh + 6; wy < 226; wy += 7) for (let wx = x + 3; wx < x + bw - 3; wx += 5) if (r() < 0.28) f.fillRect(wx, wy, 2, 2);
-    if (r() < 0.2) { f.fillStyle = '#2C1A3A'; f.fillRect(x + (bw >> 1), 232 - bh - 14, 1, 14); f.fillStyle = '#E06A5A'; f.fillRect(x + (bw >> 1), 232 - bh - 15, 1, 1); }
-    x += bw + Math.floor(r() * 4);
-  }
-  f.fillStyle = '#3A2246'; f.fillRect(0, 226, fw, 20);
-  stage.far = far; stage.farW = fw;
-  // market stalls (parallax 0.65)
-  const mw = Math.ceil(W + (STAGE_W - W) * 0.65) + 2;
-  const [mid, m] = mk(mw, H);
-  const awn = [['#8E3B46', '#D9C7A3'], ['#2F5E63', '#D9C7A3'], ['#6B4E2E', '#C9A25A'], ['#5B3566', '#D9C7A3']];
-  for (let sx = 4; sx < mw; sx += 118) {
-    const [c1, c2] = awn[Math.floor(r() * awn.length)];
-    // back wall of the stall, posts, counter
-    m.fillStyle = '#2E1C2A'; m.fillRect(sx + 4, 214, 100, 64);
-    m.fillStyle = '#3B2430'; m.fillRect(sx + 2, 206, 4, 72); m.fillRect(sx + 102, 206, 4, 72);
-    m.fillStyle = '#5E3B40'; m.fillRect(sx, 250, 108, 28); m.fillStyle = '#7A5048'; m.fillRect(sx, 250, 108, 3); m.fillStyle = '#4A2E36'; for (let i = sx + 12; i < sx + 108; i += 16) m.fillRect(i, 254, 1, 24);
-    // striped awning with a scalloped edge
-    for (let i = 0; i < 112; i++) { m.fillStyle = (i >> 3) % 2 ? c1 : c2; m.fillRect(sx - 2 + i, 196 + Math.floor(i / 28), 1, 16 - Math.floor(i / 28)); }
-    for (let i = 0; i < 112; i += 8) { m.fillStyle = (i >> 3) % 2 ? c1 : c2; m.fillRect(sx - 2 + i, 212, 8, 2); m.fillRect(sx - 1 + i, 214, 6, 2); m.fillRect(sx + 1 + i, 216, 2, 1); }
-    // goods: baskets, fruit piles and hanging cloth
-    const goods = ['#C9A25A', '#A8443A', '#7E8A3A', '#D98C3F', '#9A6B8A', '#B86B4B'];
-    for (let i = 0; i < 6; i++) {
-      const gx = sx + 8 + i * 16, col = goods[Math.floor(r() * goods.length)];
-      m.fillStyle = '#6B4628'; m.fillRect(gx, 244, 12, 6); m.fillStyle = col; m.fillRect(gx + 1, 240, 10, 4); m.fillRect(gx + 3, 238, 6, 2);
-    }
-    for (let i = 0; i < 3; i++) { m.fillStyle = goods[Math.floor(r() * goods.length)]; m.fillRect(sx + 16 + i * 30, 218, 10, 16 + Math.floor(r() * 8)); }
-  }
-  m.fillStyle = '#3B2430'; m.fillRect(0, 196, mw, 1);
-  for (let lx = 0; lx < mw; lx += 12) { const sag = Math.round(Math.sin((lx % 104) / 104 * Math.PI) * 6); m.fillStyle = '#FFE08A'; m.fillRect(lx, 196 + sag, 2, 2); m.fillStyle = '#3B2430'; m.fillRect(lx + 2, 196 + sag, 10, 1); }
-  stage.mid = mid; stage.midW = mw;
-  // ground (parallax 1.0)
-  const [gr, g] = mk(STAGE_W, H);
-  g.fillStyle = '#4B3240'; g.fillRect(0, 278, STAGE_W, H - 278);
-  g.fillStyle = '#5A3C47'; g.fillRect(0, 278, STAGE_W, 4);
-  g.fillStyle = '#3E2935'; for (let y = 290; y < H; y += 12) g.fillRect(0, y, STAGE_W, 1);
-  g.fillStyle = '#3E2935'; for (let gx = 0; gx < STAGE_W; gx += 40) for (let y = 282; y < H; y += 12) g.fillRect(gx + ((y / 12) % 2 ? 20 : 0), y, 1, 12);
-  g.fillStyle = '#6B4A52'; for (let i = 0; i < 160; i++) g.fillRect(Math.floor(r() * STAGE_W), 284 + Math.floor(r() * (H - 286)), 1, 1);
-  for (const cx of [40, 120, STAGE_W - 150, STAGE_W - 70]) { g.fillStyle = '#6B4628'; g.fillRect(cx, 262, 34, 22); g.fillStyle = '#8A5C34'; g.fillRect(cx, 262, 34, 3); g.fillStyle = '#4E3220'; g.fillRect(cx + 16, 265, 2, 19); }
-  stage.ground = gr;
+// ------------------------------------------------------------------ stages (stages.js) and menu helpers
+const STAGES = window.STAGES, THUMBS = [], MENU_ANIMS = {}, WIPE = 12;
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+let stageCur = null;
+function useStage(i) { stageCur = STAGES[i]; }
+function drawStage(camX) { stageCur.draw(ctx, camX, game.t, game.hype || 0); }
+function buildStages() {
+  STAGES.forEach((st, i) => {
+    st.build();
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    st.draw(x, STAGE_W / 2, 0, 0); THUMBS[i] = c;
+  });
 }
-function drawStage(camX) {
-  ctx.drawImage(stage.sky, 0, 0);
-  const off = camX - W / 2; // 0 .. STAGE_W-W
-  ctx.drawImage(stage.far, -Math.round(off * 0.35), 0);
-  ctx.drawImage(stage.mid, -Math.round(off * 0.65), 0);
-  ctx.drawImage(stage.ground, -Math.round(off), 0);
-}
+const SPECIAL_NAMES = { monica: { 1000: 'RELAY RUSH', 1100: 'FLYING RELAY KICK' }, vendor: { 1000: 'HAYMAKER RUSH', 1200: 'HAMMER DROP', 1100: 'CHARGING ATTACK', 3200: 'THE FINAL PRICE' } };
 
 // ------------------------------------------------------------------ fighter
 const HITSTUN = [12, 15, 18];
@@ -296,6 +243,7 @@ class Fighter {
     this.inAir = [50, 5030, 5050, 821].includes(st) || !!(mv && mv.air);
     this.ctrl = [0, 10, 11, 12, 20, 130, 131].includes(st) || (st === 50 && !opts.noctrl);
     if (mv) {
+      const nm = SPECIAL_NAMES[this.id][st]; if (nm) game.callout(this, nm);
       this.anim.set(mv.anim);
       if (mv.cost) this.power -= mv.cost;
       if (mv.start) { if (mv.start.vx !== undefined) this.vx = mv.start.vx * this.facing; if (mv.start.vy !== undefined) this.vy = mv.start.vy; }
@@ -521,6 +469,7 @@ const game = {
   scene: 'loading', t: 0, mode: 'cpu', difficulty: 1, menuIdx: 0, selIdx: [0, 1],
   pads: [new Pad('p1'), new Pad('p2')], fighters: [], explods: [], shake: 0, pauseT: 0, pauseOwner: null,
   round: 1, timer: 99, timerSub: 0, banner: null, fighting: false, slow: 0, camX: STAGE_W / 2, flash: 0,
+  callouts: [], hype: 0, titlePhase: 0, stageSel: 0, vsIds: ['monica', 'vendor'],
   aiLevel(f) { return this.mode === 'watch' ? 6 : [2, 5, 8][this.difficulty]; },
   start(mode, p1id, p2id) {
     this.mode = mode;
@@ -528,12 +477,13 @@ const game = {
     this.pads[0].alsoArrows = mode !== 'versus';
     this.fighters = [new Fighter(p1id, 0, this.pads[0], ai1), new Fighter(p2id, 1, this.pads[1], ai2)];
     this.round = 1; this.newRound();
-    this.scene = 'fight';
+    this.scene = 'fight'; this.paused = false;
   },
   newRound() {
     for (const f of this.fighters) { f.reset(); f.power = this.round === 1 ? 0 : f.power; }
     this.explods = []; this.timer = 99; this.timerSub = 0; this.fighting = false; this.koT = 0; this.winner = null;
-    this.camX = STAGE_W / 2; this.introT = 0; this.banner = { text: this.isFinal() ? 'FINAL ROUND' : `ROUND ${this.round}`, t: 70 };
+    this.camX = STAGE_W / 2; this.callouts = []; this.hype = 0;
+    this.setBanner(this.isFinal() ? 'FINAL ROUND' : `ROUND ${this.round}`, 'round', 75, () => { audio.play('round'); this.setBanner('FIGHT!', 'fight', 42, () => { this.fighting = true; }); });
     audio.play('round');
   },
   isFinal() { return this.fighters.every(f => f.wins === 1); },
@@ -542,8 +492,9 @@ const game = {
   },
   superPause(owner, t) { this.pauseT = t; this.pauseOwner = owner; },
   onKO(loser, winner) {
-    this.fighting = false; this.koT = 1; this.slow = 50; this.winner = winner; winner.wins++;
-    this.banner = { text: 'K.O.', t: 90 }; audio.play('ko');
+    this.fighting = false; this.koT = 1; this.slow = 50; this.winner = winner; winner.wins++; this.flash = 10; this.hype = 1;
+    const perfect = winner.life >= winner.c.life;
+    this.setBanner('K.O.', 'big', 100, perfect ? () => this.setBanner('PERFECT', 'big', 70) : null); audio.play('ko');
   },
   hitCheck(a, d) {
     if (!a.mv || !a.mv.hits || a.hitpause) return;
@@ -578,6 +529,9 @@ const game = {
     let dmg = h.d * a.c.atk / 100 * 100 / d.c.def * (a.buff > 0 ? 1.2 : 1);
     d.combo++; if (d.combo > 2) dmg *= Math.max(0.4, 1 - (d.combo - 2) * 0.1);
     a.power = Math.min(3000, a.power + Math.round(h.d * 0.5));
+    const lc = d.lastCombo, cont = d.combo > 1 && lc && this.t - lc.t < 90;
+    d.lastCombo = { n: d.combo, dmg: (cont ? lc.dmg : 0) + Math.round(dmg), t: this.t };
+    this.hype = Math.min(1, this.hype + (h.k >= 2 ? 0.3 : 0.12));
     d.takeDamage(Math.round(dmg), a, this);
     const airborne = !d.grounded || d.y < 0;
     if (airborne || h.f || d.life <= 0) {
@@ -622,26 +576,30 @@ const game = {
       }
     }
   },
+  // ---------------------------------------------------------------- per-tick update
+  callout(f, name) { this.callouts = this.callouts.filter(c => c.side !== f.side); this.callouts.push({ side: f.side, name, color: f.c.accent, t: 0, life: 70 }); },
+  go(scene, fn) { if (this.wipe) return; this.wipe = { t: 0, fn: () => { this.scene = scene; if (fn) fn(); } }; },
+  setBanner(text, kind, life, next) { this.banner = { text, kind, t: 0, life, next }; },
   tick() {
     this.t++;
     for (const p of this.pads) p.poll();
     tapped.clear();
+    for (const k in MENU_ANIMS) MENU_ANIMS[k].step();
+    if (this.wipe) { this.wipe.t++; if (this.wipe.t === WIPE) this.wipe.fn(); if (this.wipe.t >= WIPE * 2) this.wipe = null; menuPress = []; this.tap = undefined; return; }
     if (this.scene !== 'fight') return this.menuTick();
     const [a, b] = this.fighters;
     // commands are read every tick so motion inputs survive hit pause
     a.cmd.update(a.pad, a.facing); b.cmd.update(b.pad, b.facing);
-    if (menuPress.includes('Escape') || menuPress.includes('KeyP')) { this.paused = !this.paused; }
-    menuPress = [];
-    if (this.paused) { if (this.pads[0].pressed('x') || this.pads[0].pressed('a')) { this.paused = false; this.scene = 'title'; } return; }
+    const esc = menuPress.includes('Escape') || menuPress.includes('KeyP');
+    if (this.paused) return this.pauseMenuTick(esc);
+    menuPress = []; this.tap = undefined;
+    if (esc && !this.koT) { this.paused = true; this.menuIdx = 0; this.showMoves = false; return; }
+    for (const c of this.callouts) c.t++;
+    this.callouts = this.callouts.filter(c => c.t < c.life);
+    this.hype *= 0.985; if (this.flash > 0) this.flash--;
     if (this.pauseT > 0) { this.pauseT--; for (const e of this.explods) e.anim.step(); this.pauseOwner.anim.step(); return; }
     if (this.slow > 0) { this.slow--; if (this.slow % 2) return; }
-    if (this.banner && this.banner.t > 0) {
-      this.banner.t--;
-      if (this.banner.t === 0 && !this.fighting && !this.koT && !this.over) {
-        if (this.banner.text !== 'FIGHT!') { this.banner = { text: 'FIGHT!', t: 40 }; audio.play('round'); }
-        else this.fighting = true;
-      }
-    }
+    if (this.banner) { const bn = this.banner; bn.t++; if (bn.t >= bn.life) { this.banner = null; if (bn.next) bn.next(); } }
     // update fighters (attacker priority: whoever is attacking moves first)
     const order = b.moveType() === 'A' && a.moveType() !== 'A' ? [b, a] : [a, b];
     for (const f of order) f.update(f === a ? b : a, this);
@@ -650,262 +608,458 @@ const game = {
     for (const e of this.explods) { e.anim.step(); e.t++; if (e.follow && e.owner) { e.x = e.owner.x; e.facing = e.owner.facing; } }
     this.explods = this.explods.filter(e => e.life ? e.t < e.life : !e.anim.ended);
     if (this.shake > 0) this.shake--;
-    for (const f of this.fighters) f.lifeShown += (f.life - f.lifeShown) * 0.12;
-    // timer
+    for (const f of this.fighters) { f.lifeShown = f.lifeShown > f.life ? Math.max(f.life, f.lifeShown - (f.st >= 5000 || f.st === 150 || f.st === 152 ? 0 : 6)) : f.life; }
     if (this.fighting && ++this.timerSub >= 60) { this.timerSub = 0; this.timer--; if (this.timer <= 0) this.timeOver(); }
-    // round end
     if (this.koT) {
       this.koT++;
-      const loser = this.fighters.find(f => f.ko), win = this.winner;
+      const win = this.winner;
       if (this.koT === 120 && win && !win.ko) { win.set(181); win.ctrl = false; }
-      if (this.koT === 240) this.endRound();
+      if (this.koT === 250) this.endRound();
     }
+  },
+  pauseMenuTick(esc) {
+    const p = this.pads[0], has = c => menuPress.includes(c);
+    const up = p.pressed('up') || has('ArrowUp'), down = p.pressed('down') || has('ArrowDown');
+    const ok = p.pressed('x') || p.pressed('a') || has('Enter') || has('Space');
+    const tap = this.tap; this.tap = undefined; menuPress = [];
+    if (this.showMoves) { if (ok || esc || tap !== undefined || p.pressed('y')) this.showMoves = false; return; }
+    if (esc) { this.paused = false; return; }
+    if (up) { this.menuIdx = (this.menuIdx + 3) % 4; audio.play('menu'); }
+    if (down) { this.menuIdx = (this.menuIdx + 1) % 4; audio.play('menu'); }
+    const pick = tap !== undefined ? tap : ok ? this.menuIdx : -1;
+    if (pick === 0) this.paused = false;
+    else if (pick === 1) this.showMoves = true;
+    else if (pick === 2) { this.paused = false; this.go('fight', () => this.start(this.mode, this.vsIds[0], this.vsIds[1])); }
+    else if (pick === 3) { this.paused = false; this.go('title', () => { this.titlePhase = 1; this.menuIdx = 0; }); }
   },
   timeOver() {
     this.fighting = false; const [a, b] = this.fighters;
-    if (a.life === b.life) { this.banner = { text: 'DRAW', t: 120 }; this.koT = 1; this.winner = null; return; }
+    if (a.life === b.life) { this.setBanner('DRAW', 'big', 120); this.koT = 1; this.winner = null; return; }
     const win = a.life > b.life ? a : b, lose = win === a ? b : a;
-    win.wins++; this.winner = win; this.koT = 1; this.banner = { text: 'TIME', t: 100 };
+    win.wins++; this.winner = win; this.koT = 1; this.setBanner('TIME UP', 'big', 100);
     lose.set(170); lose.ctrl = false;
   },
   endRound() {
     const champ = this.fighters.find(f => f.wins >= 2);
-    if (champ) { this.scene = 'result'; this.resultWinner = champ; this.menuIdx = 0; return; }
+    if (champ) { this.go('result', () => { this.resultWinner = champ; this.menuIdx = 0; MENU_ANIMS.win = new Anim(champ.id, 181); }); return; }
     this.round++; this.newRound();
   },
 
   // ---------------------------------------------------------------- menus
   menuTick() {
-    const p = this.pads[0], q = this.pads[1];
-    const up = p.pressed('up') || menuPress.includes('ArrowUp'), down = p.pressed('down') || menuPress.includes('ArrowDown');
-    const left = p.pressed('left') || menuPress.includes('ArrowLeft'), right = p.pressed('right') || menuPress.includes('ArrowRight');
-    const ok = p.pressed('x') || p.pressed('a') || menuPress.includes('Enter') || menuPress.includes('Space');
-    const back = p.pressed('y') || p.pressed('b') || menuPress.includes('Escape') || menuPress.includes('Backspace');
-    menuPress = [];
-    if (this.scene === 'title') {
-      const items = 4;
-      if (up) { this.menuIdx = (this.menuIdx + items - 1) % items; audio.play('menu'); }
-      if (down) { this.menuIdx = (this.menuIdx + 1) % items; audio.play('menu'); }
-      if (ok || this.tapMenu !== undefined) {
-        const i = this.tapMenu !== undefined ? this.tapMenu : this.menuIdx; this.tapMenu = undefined; audio.play('menu');
-        if (i === 3) { this.scene = 'help'; return; }
-        this.mode = ['cpu', 'versus', 'watch'][i]; this.scene = 'select'; this.selIdx = [0, 1]; this.selDone = [false, this.mode !== 'versus'];
-      }
-    } else if (this.scene === 'help') { if (ok || back || this.tapMenu !== undefined) { this.tapMenu = undefined; this.scene = 'title'; } }
-    else if (this.scene === 'select') {
-      if (back) { this.scene = 'title'; return; }
-      if (this.mode === 'cpu') {
+    const p = this.pads[0], q = this.pads[1], has = c => menuPress.includes(c);
+    const up = p.pressed('up') || has('ArrowUp'), down = p.pressed('down') || has('ArrowDown');
+    const left = p.pressed('left') || has('ArrowLeft'), right = p.pressed('right') || has('ArrowRight');
+    const ok = p.pressed('x') || p.pressed('a') || has('Enter') || has('Space') || has('NumpadEnter');
+    const back = p.pressed('y') || p.pressed('b') || has('Escape') || has('Backspace');
+    const any = menuPress.length > 0 || ok || ['s', 'u'].some(k => p.pressed(k));
+    const tap = this.tap; this.tap = undefined; menuPress = [];
+    const S = this.scene;
+    if (S === 'title') {
+      if (this.titlePhase === 0) { if (any || tap !== undefined) { this.titlePhase = 1; this.menuIdx = 0; audio.play('select'); } return; }
+      if (up) { this.menuIdx = (this.menuIdx + 3) % 4; audio.play('menu'); }
+      if (down) { this.menuIdx = (this.menuIdx + 1) % 4; audio.play('menu'); }
+      if (back) { this.titlePhase = 0; return; }
+      const pick = tap !== undefined ? tap : ok ? this.menuIdx : -1;
+      if (pick < 0) return;
+      audio.play('select');
+      if (pick === 3) return this.go('moves');
+      this.mode = ['cpu', 'versus', 'watch'][pick];
+      this.go('select', () => { this.selIdx = [0, 1]; this.selDone = [false, this.mode !== 'versus']; });
+    } else if (S === 'moves') {
+      if (ok || back || tap !== undefined) this.go('title', () => { this.titlePhase = 1; });
+    } else if (S === 'select') {
+      if (back) return this.go('title', () => { this.titlePhase = 1; });
+      if (this.mode !== 'versus') {
         if (left || right) { this.selIdx[0] ^= 1; audio.play('menu'); }
-        if (up) { this.difficulty = Math.max(0, this.difficulty - 1); audio.play('menu'); }
-        if (down) { this.difficulty = Math.min(2, this.difficulty + 1); audio.play('menu'); }
-        if (this.tapSel !== undefined) { this.selIdx[0] = this.tapSel; this.tapSel = undefined; this.go(); return; }
-        if (ok) this.go();
-      } else if (this.mode === 'watch') {
-        if (left || right) { this.selIdx[0] ^= 1; audio.play('menu'); }
-        if (ok || this.tapSel !== undefined) { this.tapSel = undefined; this.go(); }
+        if (this.mode === 'cpu' && (up || down)) { this.difficulty = Math.max(0, Math.min(2, this.difficulty + (down ? 1 : -1))); audio.play('menu'); }
+        if (tap && tap.kind === 'char') { if (this.selIdx[0] === tap.i) this.toStage(); else { this.selIdx[0] = tap.i; audio.play('menu'); } }
+        else if (tap && tap.kind === 'diff') { this.difficulty = tap.i; audio.play('menu'); }
+        else if (tap && tap.kind === 'go') this.toStage();
+        else if (ok) this.toStage();
       } else {
-        const pl = p.pressed('left') || p.pressed('right'), pok = p.pressed('x') || p.pressed('a');
-        if (!this.selDone[0]) { if (pl) this.selIdx[0] ^= 1; if (pok) { this.selDone[0] = true; audio.play('menu'); } }
-        const ql = q.pressed('left'), qr = q.pressed('right'), qok = q.pressed('x') || q.pressed('a');
-        if (!this.selDone[1]) { if (ql || qr) this.selIdx[1] ^= 1; if (qok) { this.selDone[1] = true; audio.play('menu'); } }
-        if (this.selDone[0] && this.selDone[1]) this.go();
+        const pl = p.pressed('left') || p.pressed('right'), pok = p.pressed('x') || p.pressed('a') || has('Enter');
+        if (!this.selDone[0]) { if (pl) { this.selIdx[0] ^= 1; audio.play('menu'); } if (pok) { this.selDone[0] = true; audio.play('select'); } }
+        const ql = q.pressed('left') || q.pressed('right'), qok = q.pressed('x') || q.pressed('a');
+        if (!this.selDone[1]) { if (ql) { this.selIdx[1] ^= 1; audio.play('menu'); } if (qok) { this.selDone[1] = true; audio.play('select'); } }
+        if (this.selDone[0] && this.selDone[1]) this.toStage();
       }
-    } else if (this.scene === 'vs') { if (++this.vsT > 120 || ok) this.start(this.mode, this.vsIds[0], this.vsIds[1]); }
-    else if (this.scene === 'result') {
-      if (up || down) { this.menuIdx ^= 1; audio.play('menu'); }
-      if (ok || this.tapMenu !== undefined) { const i = this.tapMenu !== undefined ? this.tapMenu : this.menuIdx; this.tapMenu = undefined; if (i === 0) { this.fighters.forEach(f => { f.wins = 0; f.power = 0; }); this.scene = 'vs'; this.vsT = 0; } else this.scene = 'title'; }
+    } else if (S === 'stage') {
+      const n = STAGES.length + 1;
+      if (back) return this.go('select', () => { this.selDone = [false, this.mode !== 'versus']; });
+      if (left) { this.stageSel = (this.stageSel + n - 1) % n; audio.play('menu'); }
+      if (right) { this.stageSel = (this.stageSel + 1) % n; audio.play('menu'); }
+      let pick = -1;
+      if (tap !== undefined) { if (tap === this.stageSel) pick = tap; else { this.stageSel = tap; audio.play('menu'); } }
+      else if (ok) pick = this.stageSel;
+      if (pick >= 0) {
+        const i = pick === n - 1 ? Math.floor(Math.random() * STAGES.length) : pick;
+        audio.play('select');
+        this.go('vs', () => { useStage(i); this.stageIdx = i; this.vsT = 0; });
+      }
+    } else if (S === 'vs') {
+      this.vsT++;
+      if (this.vsT > 150 || (this.vsT > 20 && (ok || tap !== undefined))) this.go('fight', () => this.start(this.mode, this.vsIds[0], this.vsIds[1]));
+    } else if (S === 'result') {
+      if (up) { this.menuIdx = (this.menuIdx + 2) % 3; audio.play('menu'); }
+      if (down) { this.menuIdx = (this.menuIdx + 1) % 3; audio.play('menu'); }
+      const pick = tap !== undefined ? tap : ok ? this.menuIdx : -1;
+      if (pick === 0) this.go('vs', () => { this.vsT = 0; });
+      else if (pick === 1) this.go('select', () => { this.selDone = [false, this.mode !== 'versus']; });
+      else if (pick === 2) this.go('title', () => { this.titlePhase = 1; this.menuIdx = 0; });
     }
   },
-  go() {
+  toStage() {
     const ids = ['monica', 'vendor'];
-    let p1 = ids[this.selIdx[0]], p2 = this.mode === 'versus' ? ids[this.selIdx[1]] : ids[this.selIdx[0] ^ 1];
-    this.vsIds = [p1, p2]; this.scene = 'vs'; this.vsT = 0; audio.play('round');
+    const p1 = ids[this.selIdx[0]], p2 = this.mode === 'versus' ? ids[this.selIdx[1]] : ids[this.selIdx[0] ^ 1];
+    this.vsIds = [p1, p2]; audio.play('select');
+    this.go('stage', () => { if (this.stageSel === undefined) this.stageSel = 0; });
   },
 };
 
-// ------------------------------------------------------------------ drawing
-function text(str, x, y, size = 8, color = '#FFF4E0', align = 'left', shadow = '#1B0F1F') {
-  ctx.font = `${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'top';
-  if (shadow) { ctx.fillStyle = shadow; ctx.fillText(str, x + Math.max(1, size / 8), y + Math.max(1, size / 8)); }
+// ------------------------------------------------------------------ drawing (modern arcade UI, 2x render)
+const DISPLAY = '"Bungee", "Press Start 2P", Impact, sans-serif';
+const UI = { ink: '#120A18', panel: '#1E1228', line: '#3B2A4A', text: '#FFF4E8', muted: '#B9A6C8', gold: '#FFD25A', red: '#E5484D' };
+const INFO = {
+  monica: { tag: 'LAGOS FINTECH PRODIGY', stats: [['POWER', 3], ['SPEED', 5], ['RANGE', 4], ['DEFENSE', 3]], quote: 'Sixty seconds. That is all it ever takes.' },
+  vendor: { tag: 'KING OF THE MARKET', stats: [['POWER', 5], ['SPEED', 3], ['RANGE', 3], ['DEFENSE', 4]], quote: 'Everything has a price. Yours was cheap!' },
+};
+const clamp01 = t => Math.max(0, Math.min(1, t));
+const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
+const backOut = t => { t = clamp01(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+let hits = []; // tap targets for the current screen: [x, y, w, h, value]
+function text(str, x, y, size = 8, color = UI.text, align = 'left', shadow = UI.ink, font = FONT) {
+  ctx.font = `${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'top';
+  if (shadow) { ctx.fillStyle = shadow; ctx.fillText(str, x + 1, y + 1); }
   ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function dtext(str, x, y, size, color, align = 'center', outline = UI.ink, scale = 1) {
+  ctx.save(); ctx.translate(x, y); if (scale !== 1) ctx.scale(scale, scale);
+  ctx.font = `${size}px ${DISPLAY}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = Math.max(2, size / 5); ctx.strokeText(str, 0, 0); ctx.fillStyle = outline; ctx.fillText(str, 1.5, 2); }
+  ctx.fillStyle = color; ctx.fillText(str, 0, 0); ctx.restore();
+}
+function slantPath(x, y, w, h, k) { ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + w + k, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); }
+function slant(x, y, w, h, k, color) { slantPath(x, y, w, h, k); ctx.fillStyle = color; ctx.fill(); }
+function idle(id, x, y, facing, scale = 2, anim) {
+  const a = anim || MENU_ANIMS[id]; const f = a.frame;
+  drawSpr(a.owner, `${f[0]},${f[1]}`, x + f[5] * facing * scale, y + f[6] * scale, facing, scale);
+}
+function shade(alpha) { ctx.fillStyle = `rgba(12,6,20,${alpha})`; ctx.fillRect(0, 0, W, H); }
+
+// ---- in-fight HUD
+function drawBar(f, mirrored) {
+  ctx.save(); if (mirrored) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  // portrait frame
+  slant(6, 6, 56, 50, 6, UI.ink); slantPath(9, 9, 50, 44, 5); ctx.save(); ctx.clip();
+  ctx.fillStyle = f.c.barDark; ctx.fillRect(0, 0, 70, 60);
+  const s = spr(f.id, '9000,0'); ctx.drawImage(ART[f.id].img, s[0], s[1], 64, 64, 2, 2, 64, 64); ctx.restore();
+  // life
+  const x = 66, y = 12, w = 226, h = 14;
+  slant(x - 3, y - 3, w + 6, h + 6, 9, UI.ink);
+  slantPath(x, y, w, h, 7); ctx.save(); ctx.clip();
+  ctx.fillStyle = '#3A1E2C'; ctx.fillRect(x, y, w + 10, h);
+  const chip = Math.round((w + 8) * f.lifeShown / f.c.life), real = Math.round((w + 8) * f.life / f.c.life);
+  ctx.fillStyle = UI.red; ctx.fillRect(x, y, chip, h);
+  const low = f.life / f.c.life < 0.25;
+  ctx.fillStyle = low && (game.t >> 3) % 2 ? '#FFB060' : f.c.bar; ctx.fillRect(x, y, real, h);
+  ctx.fillStyle = f.c.accent; ctx.fillRect(x, y, real, 3);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x, y + h - 3, real, 3);
+  ctx.restore();
+  // round pips
+  for (let i = 0; i < 2; i++) { const px = x + w - 12 - i * 14, py = y + h + 8; ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4); ctx.fillStyle = UI.ink; ctx.fillRect(-5, -5, 10, 10); ctx.fillStyle = i < f.wins ? UI.gold : '#3A2840'; ctx.fillRect(-3.5, -3.5, 7, 7); ctx.restore(); }
+  // super meter
+  const mx = 14, my = H - 22, seg = 52;
+  const lvl = Math.floor(f.power / 1000), part = (f.power % 1000) / 1000;
+  slant(mx - 4, my - 4, seg * 3 + 34, 18, 5, UI.ink);
+  for (let i = 0; i < 3; i++) {
+    const sx = mx + 24 + i * (seg + 2);
+    slant(sx, my, seg, 10, 4, '#2E2238');
+    const fill = i < lvl ? 1 : i === lvl ? part : 0;
+    if (fill > 0) { slantPath(sx, my, seg, 10, 4); ctx.save(); ctx.clip(); ctx.fillStyle = i < lvl ? (((game.t >> 2) + i) % 6 === 0 ? '#FFFFFF' : f.c.accent) : f.c.bar; ctx.fillRect(sx, my, (seg + 4) * fill, 10); ctx.restore(); }
+  }
+  ctx.restore();
+  // text is drawn un-mirrored
+  const R = mirrored;
+  dtext(f.c.name, R ? W - 70 : 70, 36, 11, UI.text, R ? 'right' : 'left');
+  dtext(String(lvl), R ? W - 26 : 26, H - 17, 14, lvl ? f.c.accent : UI.muted);
+  if (lvl > 0 && (game.t >> 4) % 2) text('SUPER READY', R ? W - 14 : 14, H - 36, 8, UI.gold, R ? 'right' : 'left');
+  if (f.buff > 0) text('FINAL PRICE  ATK x1.2', R ? W - 14 : 14, H - 48, 8, '#EE8C48', R ? 'right' : 'left');
 }
 function drawHUD() {
   const [a, b] = game.fighters;
-  for (const [f, i] of [[a, 0], [b, 1]]) {
-    const right = i === 1, px = right ? W - 8 - 48 : 8;
-    // portrait (64x64 small portrait cropped to its upper 48 rows for the HUD frame)
-    ctx.fillStyle = '#1B0F1F'; ctx.fillRect(px - 2, 6, 52, 52);
-    const s = spr(f.id, '9000,0');
-    ctx.save(); ctx.beginPath(); ctx.rect(px, 8, 48, 48); ctx.clip();
-    if (right) { ctx.translate(px + 48, 0); ctx.scale(-1, 1); ctx.drawImage(ART[f.id].img, s[0], s[1], 64, 64, -8, 8, 64, 64); }
-    else ctx.drawImage(ART[f.id].img, s[0], s[1], 64, 64, px - 8, 8, 64, 64);
-    ctx.restore();
-    // life bar
-    const bw = 220, bx = right ? W - 62 - bw : 62, by = 12;
-    ctx.fillStyle = '#1B0F1F'; ctx.fillRect(bx - 2, by - 2, bw + 4, 14);
-    ctx.fillStyle = '#5A2230'; ctx.fillRect(bx, by, bw, 10);
-    const shown = Math.round(bw * f.lifeShown / f.c.life), real = Math.round(bw * f.life / f.c.life);
-    ctx.fillStyle = '#F2D27A'; right ? ctx.fillRect(bx + bw - shown, by, shown, 10) : ctx.fillRect(bx, by, shown, 10);
-    ctx.fillStyle = f.c.bar; right ? ctx.fillRect(bx + bw - real, by, real, 10) : ctx.fillRect(bx, by, real, 10);
-    ctx.fillStyle = f.c.accent; right ? ctx.fillRect(bx + bw - real, by, real, 2) : ctx.fillRect(bx, by, real, 2);
-    text(f.c.name, right ? bx + bw : bx, by + 15, 8, '#FFF4E0', right ? 'right' : 'left');
-    for (let w = 0; w < 2; w++) { const wx = right ? bx + 4 + w * 12 : bx + bw - 12 - w * 12; ctx.fillStyle = '#1B0F1F'; ctx.fillRect(wx - 1, by + 15, 10, 10); ctx.fillStyle = w < f.wins ? f.c.accent : '#3A2840'; ctx.fillRect(wx, by + 16, 8, 8); }
-    // power bar
-    const pw = 150, ppx = right ? W - 12 - pw : 12, ppy = H - 20;
-    ctx.fillStyle = '#1B0F1F'; ctx.fillRect(ppx - 2, ppy - 2, pw + 4, 10);
-    ctx.fillStyle = '#2E2238'; ctx.fillRect(ppx, ppy, pw, 6);
-    const lvl = Math.floor(f.power / 1000), part = (f.power % 1000) / 1000;
-    const full = f.power >= 3000 ? pw : Math.round(pw * part);
-    ctx.fillStyle = lvl > 0 && (game.t >> 3) % 2 ? f.c.accent : f.c.bar; right ? ctx.fillRect(ppx + pw - full, ppy, full, 6) : ctx.fillRect(ppx, ppy, full, 6);
-    text(String(lvl), right ? ppx - 10 : ppx + pw + 4, ppy - 2, 8, lvl ? f.c.accent : '#8C7A90', 'left');
-    if (f.buff > 0) text('PRICE UP', right ? ppx + pw : ppx, ppy - 12, 8, '#EE8C48', right ? 'right' : 'left');
-    if (f.combo >= 2 && f.st >= 5000) text(`${f.combo} HITS`, right ? 70 : W - 70, 70, 8, '#FFE08A', right ? 'left' : 'right');
+  drawBar(a, false); drawBar(b, true);
+  // timer badge
+  slant(W / 2 - 25, 5, 50, 32, 0, UI.ink); slant(W / 2 - 22, 8, 44, 26, 0, '#2A1A34');
+  ctx.fillStyle = UI.gold; ctx.fillRect(W / 2 - 22, 8, 44, 2);
+  const tLow = game.timer <= 10 && game.fighting;
+  dtext(String(Math.max(0, game.timer)).padStart(2, '0'), W / 2, 22, 18, tLow && (game.t >> 3) % 2 ? UI.red : UI.text, 'center', null);
+  hits.push([W / 2 - 25, 5, 50, 32, 'pause']);
+  // combo counters (shown on the attacker's side)
+  for (const [def, side] of [[b, 0], [a, 1]]) {
+    const lc = def.lastCombo; if (!lc || lc.n < 2) continue;
+    const age = game.t - lc.t; if (age > 70) continue;
+    const slide = easeOut(age / 8) * (age > 55 ? 1 - (age - 55) / 15 : 1);
+    const x = side === 0 ? -80 + 96 * slide : W + 80 - 96 * slide, al = side === 0 ? 'left' : 'right';
+    const pop = backOut(Math.min(1, (game.t - lc.t) / 6));
+    dtext(String(lc.n), x, 96, 30, UI.gold, al, UI.ink, 0.6 + 0.4 * pop);
+    dtext('HITS', side === 0 ? x + 6 + String(lc.n).length * 24 : x - 6 - String(lc.n).length * 24, 100, 12, UI.text, al);
+    text(`${lc.dmg} DMG`, x, 116, 8, UI.muted, al);
   }
-  ctx.fillStyle = '#1B0F1F'; ctx.fillRect(W / 2 - 18, 6, 36, 24);
-  text(String(Math.max(0, game.timer)).padStart(2, '0'), W / 2, 10, 16, '#FFF4E0', 'center');
+  // special-move callouts
+  for (const c of game.callouts) {
+    const inT = easeOut(c.t / 8), outT = c.t > c.life - 10 ? (c.t - (c.life - 10)) / 10 : 0;
+    const k = inT * (1 - outT), wPlate = 12 + c.name.length * 10;
+    const px = c.side === 0 ? -wPlate + (wPlate + 18) * k : W - (wPlate + 14) * k;
+    slant(px - 4, 52, wPlate, 22, 6, UI.ink);
+    ctx.fillStyle = c.color; ctx.fillRect(c.side === 0 ? px - 4 : px + wPlate - 8, 52, 4, 22);
+    dtext(c.name, px + wPlate / 2, 63, 12, c.color, 'center', null);
+  }
+}
+function drawBanner() {
+  const bn = game.banner; if (!bn) return;
+  const t = bn.t, L = bn.life;
+  if (bn.kind === 'round') {
+    const bar = 30 * easeOut(t / 8) * (t > L - 8 ? (L - t) / 8 : 1);
+    ctx.fillStyle = UI.ink; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+    const x = W / 2 + (1 - easeOut(t / 12)) * 420 - (t > L - 10 ? easeOut((t - (L - 10)) / 10) * 420 : 0);
+    slant(x - 150, 150, 300, 44, 14, 'rgba(18,10,24,0.85)');
+    dtext(bn.text, x + 7, 173, 30, bn.text.startsWith('FINAL') ? UI.gold : UI.text);
+  } else if (bn.kind === 'fight') {
+    const s = 1.9 - 0.9 * backOut(t / 10), a = t > L - 10 ? (L - t) / 10 : 1;
+    ctx.globalAlpha = clamp01(a); dtext('FIGHT!', W / 2, 172, 52, UI.gold, 'center', UI.ink, s); ctx.globalAlpha = 1;
+  } else {
+    const s = 1.6 - 0.6 * backOut(t / 10);
+    const big = bn.text === 'K.O.';
+    dtext(bn.text, W / 2, 168, big ? 72 : 44, big ? UI.red : UI.gold, 'center', big ? '#FFFFFF' : UI.ink, s);
+  }
+}
+function drawCutIn() {
+  const f = game.pauseOwner, p = 1 - game.pauseT / 40, right = f.side === 1;
+  shade(0.6);
+  const k = easeOut(p / 0.25), out = p > 0.85 ? easeOut((p - 0.85) / 0.15) : 0;
+  ctx.save();
+  slantPath(-40, 112, W + 80, 96, 30); ctx.clip();
+  ctx.fillStyle = f.c.barDark; ctx.fillRect(0, 100, W, 120);
+  ctx.fillStyle = f.c.bar; for (let i = -2; i < 14; i++) { const x = ((i * 60 + game.t * 6) % (W + 120)) - 60; slant(x, 112, 18, 96, 30, f.c.bar); }
+  const s = spr(f.id, '9000,1');
+  const px = right ? W - 230 + (1 - k) * 260 + out * 260 : -6 - (1 - k) * 260 - out * 260;
+  ctx.drawImage(ART[f.id].img, s[0], s[1] + 84, s[2], 120, Math.round(px), 100, s[2], 120);
+  ctx.restore();
+  ctx.fillStyle = UI.ink; slant(-40, 108, W + 80, 4, 30, UI.ink); slant(-40, 208, W + 80, 4, 30, UI.ink);
+  const tx = right ? 40 + (1 - k) * -300 : W - 40 + (1 - k) * 300;
+  text('SUPER', tx, 132, 8, UI.text, right ? 'left' : 'right');
+  dtext(f.c.supName, tx, 162, 26, f.c.accent, right ? 'left' : 'right');
 }
 function drawFight() {
-  const shakeX = game.shake ? ((game.t % 2) ? 2 : -2) : 0;
+  const shakeX = game.shake ? ((game.t % 2) ? 2 : -2) : 0, shakeY = game.shake > 6 ? ((game.t % 3) - 1) : 0;
   const off = Math.round(game.camX - W / 2) - shakeX;
+  ctx.save(); ctx.translate(0, shakeY);
   drawStage(game.camX - shakeX);
-  // shadows
   for (const f of game.fighters) {
-    const sx = Math.round(f.x - off), w = 28 - Math.min(14, Math.round(-f.y / 10));
-    ctx.fillStyle = '#33212D'; ctx.fillRect(sx - w, FLOOR - 2, w * 2, 4); ctx.fillRect(sx - w + 4, FLOOR - 3, w * 2 - 8, 6);
+    const sx = Math.round(f.x - off), w = 30 - Math.min(16, Math.round(-f.y / 10));
+    ctx.fillStyle = stageCur.shadow; ctx.fillRect(sx - w, FLOOR - 2, w * 2, 4); ctx.fillRect(sx - w + 5, FLOOR - 3, w * 2 - 10, 6);
   }
-  const drawEx = back => {
-    for (const e of game.explods) if (e.back === back) {
-      const fr = e.anim.frame; const ex = e.x - off;
-      drawSpr(e.id, `${fr[0]},${fr[1]}`, ex, FLOOR + e.y, e.facing, e.scale || 1);
-    }
-  };
+  const drawEx = back => { for (const e of game.explods) if (e.back === back) { const fr = e.anim.frame; drawSpr(e.id, `${fr[0]},${fr[1]}`, e.x - off, FLOOR + e.y, e.facing, e.scale || 1); } };
   drawEx(true);
   const [a, b] = game.fighters;
   const top = (b.moveType() === 'A' || b.st === 810) && a.moveType() !== 'A' ? b : a;
   for (const f of top === a ? [b, a] : [a, b]) f.draw(off);
   drawEx(false);
-  if (game.pauseT > 0) { ctx.fillStyle = 'rgba(10,4,16,0.55)'; ctx.fillRect(0, 0, W, H); game.pauseOwner.draw(off); drawEx(false);
-    text(game.pauseOwner.c.supName, W / 2, 90, 16, game.pauseOwner.c.accent, 'center'); }
+  ctx.restore();
+  if (game.pauseT > 0) { drawCutIn(); game.pauseOwner.draw(off); drawEx(false); }
+  hits = [];
   drawHUD();
-  if (game.banner && game.banner.t > 0) text(game.banner.text, W / 2, 140, game.banner.text.length > 8 ? 24 : 32, '#FFF4E0', 'center', '#1B0F1F');
-  if (game.koT > 120 && game.winner) text(`${game.winner.c.name} WINS`, W / 2, 190, 16, game.winner.c.accent, 'center');
-  if (game.paused) {
-    ctx.fillStyle = 'rgba(10,4,16,0.7)'; ctx.fillRect(0, 0, W, H);
-    text('PAUSED', W / 2, 140, 24, '#FFF4E0', 'center'); text('ESC / P to continue    LIGHT PUNCH to quit', W / 2, 180, 8, '#D9C7E0', 'center');
+  drawBanner();
+  if (game.koT > 130 && game.winner) {
+    const k = easeOut((game.koT - 130) / 12);
+    slant(W / 2 - 170 + (1 - k) * -400, 200, 340, 40, 12, 'rgba(18,10,24,0.85)');
+    dtext(`${game.winner.c.name} WINS`, W / 2 + 6 + (1 - k) * -400, 221, 24, game.winner.c.accent);
   }
+  if (game.flash > 0) { ctx.fillStyle = `rgba(255,248,232,${game.flash / 10})`; ctx.fillRect(0, 0, W, H); }
+  if (game.paused) drawPause();
 }
-function drawBackdrop() { drawStage(STAGE_W / 2 + Math.sin(game.t / 200) * 120); ctx.fillStyle = 'rgba(16,6,24,0.55)'; ctx.fillRect(0, 0, W, H); }
-const menuHit = [];
-function drawTitle() {
-  drawBackdrop();
-  drawSpr('monica', '9100,0', -30, H - 270, 1);
-  drawSpr('vendor', '9100,0', W - 216 + 30, H - 270, 1);
-  text('MONICA', W / 2, 34, 20, '#83D927', 'center');
-  text('VS', W / 2, 64, 16, '#FFF4E0', 'center');
-  text('THE VENDOR', W / 2, 90, 20, '#EE8C48', 'center');
-  const items = ['1 PLAYER VS CPU', '2 PLAYERS', 'WATCH CPU VS CPU', 'HOW TO PLAY'];
-  menuHit.length = 0;
+function menuList(items, x, y, gap, sel, w = 210) {
   items.forEach((s, i) => {
-    const y = 160 + i * 26, sel = i === game.menuIdx;
-    if (sel) { ctx.fillStyle = '#1B0F1F'; ctx.fillRect(W / 2 - 104, y - 6, 208, 22); }
-    text((sel ? '> ' : '  ') + s, W / 2, y, 8, sel ? '#FFE08A' : '#E8D8E8', 'center');
-    menuHit.push([W / 2 - 104, y - 6, 208, 22, i]);
+    const yy = y + i * gap, on = i === sel;
+    slant(x - w / 2, yy - 10, w, 20, 8, on ? UI.gold : 'rgba(18,10,24,0.78)');
+    if (on) { ctx.fillStyle = UI.ink; ctx.fillRect(x - w / 2 - 2, yy - 10, 4, 20); }
+    dtext(s, x + 4, yy, 11, on ? UI.ink : UI.text, 'center', null);
+    hits.push([x - w / 2, yy - 10, w + 8, 20, i]);
   });
-  text('ARROWS / WASD + ENTER', W / 2, H - 22, 8, '#B9A6C0', 'center');
 }
-function drawHelp() {
-  drawBackdrop();
-  text('HOW TO PLAY', W / 2, 16, 16, '#FFE08A', 'center');
-  const L = [
-    ['MOVE', 'WASD or ARROWS (P2: ARROWS)'],
-    ['LIGHT / HEAVY PUNCH', 'U / I   or Z / X'],
-    ['LIGHT / HEAVY KICK', 'J / K   or C / V'],
-    ['SPECIAL', 'O or B   (+ DOWN = 2ND SPECIAL)'],
-    ['SUPER (1 BAR)', 'L or N'],
-    ['BLOCK', 'HOLD BACK (DOWN+BACK FOR LOW)'],
-    ['THROW', 'FORWARD + HEAVY PUNCH UP CLOSE'],
-    ['DASH / BACKSTEP', 'TAP FORWARD TWICE / BACK TWICE'],
-    ['COMBOS', 'LIGHT > HEAVY > SPECIAL > SUPER'],
-    ['GAMEPAD', 'X Y A B, RB = SPECIAL, RT = SUPER'],
-    ['P2 BUTTONS', 'NUMPAD 4 5 1 2 6 3  or 7 8 9 0 - ='],
-  ];
-  L.forEach(([k, v], i) => { text(k, 40, 52 + i * 21, 8, '#83D927'); text(v, 260, 52 + i * 21, 8, '#FFF4E0'); });
-  text('MOTION INPUTS ALSO WORK: QCF = DOWN, DOWN-FORWARD, FORWARD', W / 2, 292, 8, '#D9C7E0', 'center');
-  text('MONICA  QCF+P RELAY RUSH  QCF+K FLYING KICK  QCFx2+P+P SUPER', W / 2, 308, 8, '#83D927', 'center');
-  text('VENDOR  QCF+P HAYMAKER  QCF+K HAMMER DROP  [B]F+P CHARGE', W / 2, 324, 8, '#EE8C48', 'center');
-  text('PRESS ENTER', W / 2, H - 16, 8, '#B9A6C0', 'center');
+function drawPause() {
+  shade(0.72);
+  if (game.showMoves) { drawMoveList(true); return; }
+  dtext('PAUSED', W / 2, 96, 30, UI.text);
+  menuList(['RESUME', 'MOVE LIST', 'RESTART MATCH', 'MAIN MENU'], W / 2, 148, 28, game.menuIdx);
+  text('ESC TO RESUME', W / 2, 270, 8, UI.muted, 'center');
 }
-const selHit = [];
+
+// ---- menus
+function backdrop(dim = 0.45) {
+  const camX = STAGE_W / 2 + Math.sin(game.t / 260) * 160;
+  stageCur.draw(ctx, camX, game.t, 0.15);
+  shade(dim);
+}
+function drawLogo(y, scale = 1) {
+  const bob = Math.round(Math.sin(game.t / 40) * 2);
+  dtext('MONICA', W / 2, y + bob, 40 * scale, '#83D927');
+  slant(W / 2 - 26, y + 24 + bob, 52, 22, 6, UI.gold);
+  dtext('VS', W / 2 + 3, y + 35 + bob, 14, UI.ink, 'center', null);
+  dtext('THE VENDOR', W / 2, y + 66 + bob, 30 * scale, '#EE8C48');
+}
+function drawTitle() {
+  backdrop(0.35);
+  ctx.fillStyle = 'rgba(12,6,20,0.55)'; ctx.fillRect(0, H - 70, W, 70);
+  idle('monica', 120, 352, 1); idle('vendor', 520, 352, -1);
+  drawLogo(60);
+  hits = [];
+  if (game.titlePhase === 0) {
+    if ((game.t >> 5) % 2 === 0) dtext(IS_TOUCH ? 'TAP TO START' : 'PRESS ENTER', W / 2, 232, 14, UI.text);
+    hits.push([0, 0, W, H, 0]);
+  } else menuList(['1 PLAYER VS CPU', '2 PLAYERS', 'WATCH CPU VS CPU', 'MOVE LIST'], W / 2, 190, 26, game.menuIdx);
+  text('ORIGINAL PIXEL ART  ·  LAGOS 2026', W / 2, H - 14, 8, UI.muted, 'center', null);
+}
+const MOVES = {
+  monica: [['RELAY RUSH', 'SP  or  QCF + P'], ['FLYING RELAY KICK', 'DOWN+SP  or  QCF + K'], ['60S TO CASH  (SUPER)', 'SUPER  or  QCFx2 + LP+HP'], ['THROW', 'FWD + HP up close'], ['DASH / BACKSTEP', 'FWD FWD / BACK BACK']],
+  vendor: [['HAYMAKER RUSH', 'SP  or  QCF + P'], ['HAMMER DROP', 'DOWN+SP  or  QCF + K'], ['CHARGING ATTACK', 'BACK+SP  or  [BACK] FWD + LP'], ['THE FINAL PRICE', 'DOWN+SUPER  or  D D + LP+HP'], ['MARKET OVERLOAD  (SUPER)', 'SUPER  or  QCFx2 + LK+HK'], ['THROW', 'FWD + HP up close']],
+};
+function drawMoveList(inPause) {
+  if (!inPause) backdrop(0.75);
+  dtext('MOVE LIST', W / 2, 26, 22, UI.gold);
+  ['monica', 'vendor'].forEach((id, c) => {
+    const x = 24 + c * 312;
+    slant(x - 6, 46, 290, 26, 8, CHAR[id].barDark);
+    dtext(CHAR[id].name, x + 6, 59, 13, CHAR[id].accent, 'left', null);
+    MOVES[id].forEach(([n, i], r) => { text(n, x, 84 + r * 30, 8, UI.text, 'left', null); text(i, x, 96 + r * 30, 8, UI.muted, 'left', null); });
+  });
+  slant(18, 280, W - 36, 50, 8, 'rgba(18,10,24,0.85)');
+  text('MOVE  WASD / ARROWS     PUNCH  U I     KICK  J K     SPECIAL  O     SUPER  L', W / 2, 290, 8, UI.text, 'center', null);
+  text('BLOCK: hold back  ·  COMBOS: light > heavy > special > super  ·  PAUSE: Esc', W / 2, 308, 8, UI.muted, 'center', null);
+  hits = [[0, 0, W, H, 0]];
+}
 function drawSelect() {
-  drawBackdrop();
-  text(game.mode === 'watch' ? 'PICK WHO PLAYS ON THE LEFT' : 'CHOOSE YOUR FIGHTER', W / 2, 14, 16, '#FFE08A', 'center');
-  const ids = ['monica', 'vendor'], names = ['MONICA', 'THE VENDOR'];
-  selHit.length = 0;
+  const ids = ['monica', 'vendor'];
+  const p1 = ids[game.selIdx[0]], p2 = game.mode === 'versus' ? ids[game.selIdx[1]] : ids[game.selIdx[0] ^ 1];
+  ctx.fillStyle = CHAR[p1].barDark; ctx.fillRect(0, 0, W, H);
+  ctx.save(); slantPath(W / 2 - 40, -10, W, H + 20, 80); ctx.clip(); ctx.fillStyle = CHAR[p2].barDark; ctx.fillRect(0, 0, W, H); ctx.restore();
+  ctx.fillStyle = 'rgba(12,6,20,0.35)'; for (let i = -2; i < 22; i++) slant(i * 40 - (game.t % 40), 0, 14, H, 60, 'rgba(12,6,20,0.25)');
+  shade(0.25);
+  idle(p1, 206, 350, 1); idle(p2, 434, 350, -1);
+  dtext('CHOOSE YOUR FIGHTER', W / 2, 20, 16, UI.text);
+  hits = [];
+  // fighter tiles
   ids.forEach((id, i) => {
-    const x = i === 0 ? 70 : W - 70 - 216, y = 46;
-    const p1 = game.selIdx[0] === i, p2 = game.mode === 'versus' && game.selIdx[1] === i;
-    ctx.fillStyle = p1 ? '#FFE08A' : p2 ? '#7FC8FF' : '#1B0F1F'; ctx.fillRect(x - 3, y - 3, 222, 276);
-    drawSpr(id, '9000,1', x, y);
-    text(names[i], x + 108, y + 278, 8, CHAR[id].accent, 'center');
-    if (p1) text('P1', x + 4, y + 4, 8, '#FFE08A');
-    if (p2) text('P2', x + 196, y + 4, 8, '#7FC8FF');
-    selHit.push([x, y, 216, 270, i]);
+    const x = W / 2 - 58 + i * 64, y = 36, s = spr(id, '9000,0');
+    const a1 = game.selIdx[0] === i, a2 = game.mode === 'versus' && game.selIdx[1] === i;
+    ctx.fillStyle = a1 ? UI.gold : a2 ? '#7FC8FF' : UI.ink; ctx.fillRect(x - 3, y - 3, 58, 58);
+    ctx.drawImage(ART[id].img, s[0], s[1], 64, 64, x, y, 52, 52);
+    if (a1) text('P1', x + 1, y + 1, 8, UI.ink, 'left', null);
+    if (a2) text(game.mode === 'versus' ? 'P2' : '', x + 36, y + 44, 8, UI.ink, 'left', null);
+    hits.push([x - 3, y - 3, 58, 58, { kind: 'char', i }]);
   });
-  if (game.mode === 'cpu') {
-    const d = ['EASY', 'NORMAL', 'HARD'][game.difficulty];
-    text('CPU: ' + d, W / 2, 170, 8, '#FFF4E0', 'center'); text('UP/DOWN', W / 2, 184, 8, '#B9A6C0', 'center');
+  // info cards
+  for (const [id, side] of [[p1, 0], [p2, 1]]) {
+    const R = side === 1, x = R ? W - 16 : 16, al = R ? 'right' : 'left';
+    text(side === 0 ? 'PLAYER 1' : game.mode === 'versus' ? 'PLAYER 2' : 'CPU', x, 46, 8, UI.muted, al, null);
+    dtext(CHAR[id].name, x, 70, 18, CHAR[id].accent, al);
+    text(INFO[id].tag, x, 86, 8, UI.text, al);
+    INFO[id].stats.forEach(([n, v], r) => {
+      const y = 108 + r * 16; text(n, R ? x - 62 : x, y, 8, UI.muted, al, null);
+      for (let k = 0; k < 5; k++) { ctx.fillStyle = k < v ? CHAR[id].accent : 'rgba(18,10,24,0.6)'; ctx.fillRect(R ? x - 53 + k * 11 : x + 62 + k * 11, y, 9, 8); }
+    });
+    text('SPECIALS', x, 180, 8, UI.muted, al, null);
+    MOVES[id].slice(0, 3).forEach(([n], r) => text(n, x, 194 + r * 13, 8, UI.text, al, null));
   }
-  if (game.mode === 'versus') text((game.selDone[0] ? 'P1 READY' : 'P1: A/D + U') + '   ' + (game.selDone[1] ? 'P2 READY' : 'P2: ARROWS + NUM4'), W / 2, H - 14, 8, '#FFF4E0', 'center');
-  else text('LEFT/RIGHT TO PICK, ENTER TO FIGHT', W / 2, H - 14, 8, '#FFF4E0', 'center');
+  if (game.mode === 'cpu') {
+    const names = ['EASY', 'NORMAL', 'HARD'];
+    names.forEach((n, i) => { const x = W / 2 - 66 + i * 46, on = game.difficulty === i; slant(x - 2, H - 58, 42, 16, 4, on ? UI.gold : 'rgba(18,10,24,0.85)'); text(n, x + 20, H - 54, 8, on ? UI.ink : UI.text, 'center', null); hits.push([x - 2, H - 58, 44, 16, { kind: 'diff', i }]); });
+    text('CPU LEVEL  (UP / DOWN)', W / 2, H - 72, 8, UI.text, 'center');
+  }
+  if (game.mode === 'versus') {
+    text(game.selDone[0] ? 'P1 READY' : 'P1: A/D, then U', W / 2 - 80, H - 16, 8, game.selDone[0] ? UI.gold : UI.text, 'center');
+    text(game.selDone[1] ? 'P2 READY' : 'P2: ARROWS, then NUM4', W / 2 + 80, H - 16, 8, game.selDone[1] ? UI.gold : UI.text, 'center');
+  } else {
+    slant(W / 2 - 60, H - 30, 120, 22, 6, UI.gold); dtext('FIGHT', W / 2 + 3, H - 19, 12, UI.ink, 'center', null);
+    hits.push([W / 2 - 60, H - 30, 126, 22, { kind: 'go' }]);
+  }
+}
+function drawStageSelect() {
+  const n = STAGES.length, sel = game.stageSel;
+  const show = sel < n ? STAGES[sel] : STAGES[(game.t >> 4) % n];
+  show.draw(ctx, STAGE_W / 2 + Math.sin(game.t / 200) * 160, game.t, 0.2);
+  ctx.fillStyle = 'rgba(12,6,20,0.5)'; ctx.fillRect(0, 0, W, 40); ctx.fillRect(0, H - 116, W, 116);
+  dtext('SELECT STAGE', W / 2, 21, 16, UI.text);
+  dtext(sel < n ? show.name : 'RANDOM', 24, H - 100, 18, UI.gold, 'left');
+  text(sel < n ? show.place : 'Let fate pick the ground', 24, H - 84, 8, UI.text, 'left');
+  hits = [];
+  for (let i = 0; i <= n; i++) {
+    const x = 24 + i * 152, y = H - 66, w = 140, h = 52, on = i === sel;
+    ctx.fillStyle = on ? UI.gold : UI.ink; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    if (i < n) ctx.drawImage(THUMBS[i], x, y, w, h);
+    else { ctx.fillStyle = '#2A1A34'; ctx.fillRect(x, y, w, h); dtext('?', x + w / 2, y + h / 2, 26, UI.gold); }
+    hits.push([x - 3, y - 3, w + 6, h + 6, i]);
+  }
 }
 function drawVS() {
-  drawBackdrop();
-  const [a, b] = game.vsIds; const k = Math.min(1, game.vsT / 20);
-  drawSpr(a, '9000,1', -216 + (216 + 40) * k, 50);
-  ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); drawSpr(b, '9000,1', -216 + (216 + 40) * k, 50); ctx.restore();
-  text('VS', W / 2, 150, 32, '#FFF4E0', 'center');
-  text(CHAR[a].name, 148, 328, 8, CHAR[a].accent, 'center'); text(CHAR[b].name, W - 148, 328, 8, CHAR[b].accent, 'center');
+  const [a, b] = game.vsIds, t = game.vsT, k = easeOut(t / 14);
+  ctx.fillStyle = CHAR[a].barDark; ctx.fillRect(0, 0, W, H);
+  ctx.save(); slantPath(W / 2 - 30, -10, W, H + 20, 60); ctx.clip(); ctx.fillStyle = CHAR[b].barDark; ctx.fillRect(0, 0, W, H); ctx.restore();
+  for (let i = -2; i < 22; i++) slant(i * 40 - (t * 2 % 40), 0, 14, H, 60, 'rgba(12,6,20,0.25)');
+  drawSpr(a, '9000,1', -230 + 254 * k, 46);
+  ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); drawSpr(b, '9000,1', -230 + 254 * k, 46); ctx.restore();
+  dtext('VS', W / 2, 168, 60, UI.gold, 'center', UI.ink, 0.6 + 0.4 * backOut((t - 8) / 10));
+  dtext(CHAR[a].name, 132, 330, 16, CHAR[a].accent); dtext(CHAR[b].name, W - 132, 330, 16, CHAR[b].accent);
+  if (stageCur) text(stageCur.name, W / 2, 252, 8, UI.text, 'center');
+  hits = [[0, 0, W, H, 0]];
 }
 function drawResult() {
-  drawBackdrop();
   const w = game.resultWinner;
-  drawSpr(w.id, '9100,0', W / 2 - 108 - 120, 40);
-  text(`${w.c.name}`, W / 2 + 120, 90, 16, w.c.accent, 'center');
-  text('WINS THE MATCH', W / 2 + 120, 116, 8, '#FFF4E0', 'center');
-  menuHit.length = 0;
-  ['REMATCH', 'MAIN MENU'].forEach((s, i) => {
-    const y = 180 + i * 28, sel = i === game.menuIdx;
-    if (sel) { ctx.fillStyle = '#1B0F1F'; ctx.fillRect(W / 2 + 40, y - 6, 160, 22); }
-    text((sel ? '> ' : '  ') + s, W / 2 + 120, y, 8, sel ? '#FFE08A' : '#E8D8E8', 'center');
-    menuHit.push([W / 2 + 40, y - 6, 160, 22, i]);
-  });
+  backdrop(0.55);
+  idle(w.id, 170, 350, 1, 2, MENU_ANIMS.win);
+  text('WINNER', 370, 70, 8, UI.muted, 'left', null);
+  dtext(w.c.name, 368, 96, 26, w.c.accent, 'left');
+  const words = `"${INFO[w.id].quote}"`.split(' '); let line = '', ly = 120;
+  for (const wd of words) { if ((line + wd).length > 30) { text(line.trim(), 370, ly, 8, UI.text, 'left', null); line = ''; ly += 13; } line += wd + ' '; }
+  text(line.trim(), 370, ly, 8, UI.text, 'left', null);
+  hits = [];
+  menuList(['REMATCH', 'CHANGE FIGHTERS', 'MAIN MENU'], 470, 180, 28, game.menuIdx, 200);
+}
+function drawWipe() {
+  if (!game.wipe) return;
+  const t = game.wipe.t, p = t < WIPE ? easeOut(t / WIPE) : 1 - easeOut((t - WIPE) / WIPE);
+  const w = (W + 160) * p;
+  slant(t < WIPE ? -80 : W + 80 - w, 0, w, H, 80, UI.ink);
 }
 function render() {
-  ctx.imageSmoothingEnabled = false;
-  if (game.scene === 'loading') { ctx.fillStyle = '#1B0F1F'; ctx.fillRect(0, 0, W, H); text('LOADING...', W / 2, H / 2 - 8, 16, '#FFF4E0', 'center'); return; }
+  ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (game.scene === 'loading') { ctx.fillStyle = UI.ink; ctx.fillRect(0, 0, W, H); dtext('LOADING', W / 2, H / 2, 16, UI.text); return; }
   if (game.scene === 'title') drawTitle();
-  else if (game.scene === 'help') drawHelp();
+  else if (game.scene === 'moves') drawMoveList(false);
   else if (game.scene === 'select') drawSelect();
+  else if (game.scene === 'stage') drawStageSelect();
   else if (game.scene === 'vs') drawVS();
   else if (game.scene === 'result') drawResult();
   else drawFight();
+  drawWipe();
 }
 
-// ------------------------------------------------------------------ touch: menus by tapping, on-screen pad during fights
+// ------------------------------------------------------------------ touch: tap menus; tap the timer to pause
 function canvasPoint(ev) { const r = canvas.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H]; }
 canvas.addEventListener('pointerdown', ev => {
   audio.unlock();
   const [x, y] = canvasPoint(ev);
-  const inside = list => list.find(([bx, by, bw, bh]) => x >= bx && x < bx + bw && y >= by && y < by + bh);
-  if (game.scene === 'title' || game.scene === 'result') { const h = inside(menuHit); if (h) { game.menuIdx = h[4]; game.tapMenu = h[4]; } }
-  else if (game.scene === 'help') game.tapMenu = 0;
-  else if (game.scene === 'select' && game.mode !== 'versus') { const h = inside(selHit); if (h) game.tapSel = h[4]; }
-  else if (game.scene === 'vs') game.vsT = 999;
+  const h = hits.slice().reverse().find(([bx, by, bw, bh]) => x >= bx && x < bx + bw && y >= by && y < by + bh);
+  if (!h) return;
+  if (h[4] === 'pause') { if (game.scene === 'fight' && !game.paused) menuPress.push('Escape'); return; }
+  if (game.scene === 'fight' && !game.paused) return;
+  game.tap = h[4];
 });
+
 function setupTouchPad() {
   const pad = document.getElementById('touchpad');
-  const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-  if (!isTouch) return;
+  if (!IS_TOUCH) return;
   pad.hidden = false;
   const menuKey = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', x: 'Enter', a: 'Enter', y: 'Escape', b: 'Escape' };
   // 8-way stick: direction from the touch point relative to the pad centre
@@ -960,7 +1114,9 @@ function frame(ts) {
 async function boot() {
   fit(); setupTouchPad(); requestAnimationFrame(frame);
   try { await Promise.race([document.fonts.load(`16px ${FONT}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  await loadAssets(); buildStage();
+  try { await Promise.race([document.fonts.load(`20px ${DISPLAY}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  await loadAssets(); buildStages(); useStage(0);
+  MENU_ANIMS.monica = new Anim('monica', 0); MENU_ANIMS.vendor = new Anim('vendor', 0); MENU_ANIMS.win = new Anim('monica', 181);
   game.scene = 'title';
   window.__game = game;
 }

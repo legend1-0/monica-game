@@ -6,9 +6,14 @@
 <title>Monica vs The Vendor</title>
 <meta name="description" content="A pixel-art 2D fighting game: Monica the Lagos fintech prodigy against The Vendor. Play in your browser vs the CPU, with a friend, or watch.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#120A18">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:title" content="Monica vs The Vendor">
+<meta property="og:description" content="A free pixel-art fighting game you play in your browser. Lagos fintech prodigy vs the king of the market.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&display=swap">
 <style>
 /* Layout: one full-window arcade screen, the 640x360 canvas centred and scaled, a slim control bar under it,
    and a touch pad that appears only on touch screens. Single deliberate dark look (arcade cabinet at night). */
@@ -36,20 +41,18 @@ body {
 canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: var(--ink); max-width: 100%; }
 #err { position: absolute; inset: auto 16px 16px; margin: 0; color: var(--orange); font-size: 10px; line-height: 1.6; text-align: center; }
 #bar {
-  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between;
+  display: flex; flex-wrap: nowrap; gap: 8px 16px; align-items: center; justify-content: space-between;
   padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   background: var(--panel); font-size: 9px; letter-spacing: 0.04em;
 }
 #bar .name b:first-child { color: var(--lime); }
 #bar .name b:last-child { color: var(--orange); }
-#bar .hint { color: var(--muted); }
 #bar .tools { display: flex; gap: 8px; }
 #bar button {
   font: inherit; color: var(--text); background: var(--ink); border: 2px solid #4A3552; padding: 6px 10px; cursor: pointer;
 }
 #bar button:hover { border-color: var(--lime); }
 #bar button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-@media (max-width: 720px) { #bar .hint { display: none; } }
 @media (max-height: 420px) and (pointer: coarse) { #bar { display: none; } }
 
 /* touch controls */
@@ -77,12 +80,11 @@ canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp
 <body>
 <div id="app">
   <div id="stagewrap">
-    <canvas id="game" width="640" height="360" aria-label="Monica vs The Vendor game screen"></canvas>
+    <canvas id="game" width="1280" height="720" aria-label="Monica vs The Vendor game screen"></canvas>
     <p id="err" role="alert"></p>
   </div>
   <div id="bar">
     <span class="name"><b>MONICA</b> VS <b>THE VENDOR</b></span>
-    <span class="hint">Move WASD/Arrows · Punch U I · Kick J K · Special O · Super L · Pause Esc</span>
     <span class="tools">
       <button id="btn-sound" type="button">Sound: on</button>
       <button id="btn-full" type="button">Fullscreen</button>
@@ -100,6 +102,7 @@ canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp
     </div>
   </div>
 </div>
+<script src="stages.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
