@@ -218,7 +218,7 @@ function buildStages() {
     st.draw(x, STAGE_W / 2, 0, 0); THUMBS[i] = c;
   });
 }
-const SPECIAL_NAMES = { monica: { 1000: 'INSTANT PAYOUT', 1100: 'ZERO-FEE KICK', 810: 'KYC CHECK' }, vendor: { 1000: 'PARALLEL RATE RUSH', 1200: 'PRICE CRASH', 1100: 'HIDDEN CHARGES', 3200: 'THE FINAL PRICE', 810: 'NO CHANGE' } };
+const SPECIAL_NAMES = { monica: { 1000: 'INSTANT PAYOUT', 1100: 'ZERO-FEE KICK', 810: 'KYC CHECK' }, vendor: { 1000: 'PARALLEL RATE RUSH', 1200: 'PRICE CRASH', 1100: 'HIDDEN CHARGES', 3200: 'THE FINAL PRICE', 810: 'FEED ME YOUR FEES' } };
 
 // ------------------------------------------------------------------ fighter
 const HITSTUN = [12, 15, 18];
@@ -923,7 +923,7 @@ function drawTitle() {
 }
 const MOVES = {
   monica: [['INSTANT PAYOUT', 'SP  or  QCF + P'], ['ZERO-FEE KICK', 'DOWN+SP  or  QCF + K'], ['60S TO CASH  (SUPER)', 'SUPER  or  QCFx2 + LP+HP'], ['KYC CHECK  (THROW)', 'FWD + HP up close'], ['FAST TRANSFER', 'FWD FWD  (dash)']],
-  vendor: [['PARALLEL RATE RUSH', 'SP  or  QCF + P'], ['PRICE CRASH', 'DOWN+SP  or  QCF + K'], ['HIDDEN CHARGES', 'BACK+SP  or  [BACK] FWD + LP'], ['THE FINAL PRICE', 'DOWN+SUPER  or  D D + LP+HP'], ['MARKET OVERLOAD  (SUPER)', 'SUPER  or  QCFx2 + LK+HK'], ['NO CHANGE  (THROW)', 'FWD + HP up close']],
+  vendor: [['PARALLEL RATE RUSH', 'SP  or  QCF + P'], ['PRICE CRASH', 'DOWN+SP  or  QCF + K'], ['HIDDEN CHARGES', 'BACK+SP  or  [BACK] FWD + LP'], ['THE FINAL PRICE', 'DOWN+SUPER  or  D D + LP+HP'], ['MARKET OVERLOAD  (SUPER)', 'SUPER  or  QCFx2 + LK+HK'], ['FEED ME YOUR FEES  (THROW)', 'FWD + HP up close']],
 };
 const BASICS = {
   monica: ['LP SATOSHI JAB', 'HP BULL RUN', 'LK USDT SNAP', 'HK LIVE RATE KICK', 'DOWN LOW FEE SWEEP', 'AIR TO THE MOON'],
