@@ -8,7 +8,7 @@ const W = 640, H = 360, FLOOR = 322, STAGE_W = 1000;
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
-const FONT = '"Press Start 2P", ui-monospace, monospace';
+const FONT = '"Chakra Petch", "Segoe UI", system-ui, sans-serif';
 
 // ------------------------------------------------------------------ character data
 const CHAR = {
@@ -718,8 +718,9 @@ const game = {
 };
 
 // ------------------------------------------------------------------ drawing (modern arcade UI, 2x render)
-const DISPLAY = '"Bungee", "Press Start 2P", Impact, sans-serif';
-const UI = { ink: '#120A18', panel: '#1E1228', line: '#3B2A4A', text: '#FFF4E8', muted: '#B9A6C8', gold: '#FFD25A', red: '#E5484D' };
+const DISPLAY = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
+// Warm off-white theme: cream paper for menus, warm charcoal for frames over the stage. No purple.
+const UI = { ink: '#1F1B16', paper: '#F2EEE6', paper2: '#E6DFD2', line: '#CEC5B5', text: '#1F1B16', light: '#F7F3EC', muted: '#7A7064', gold: '#E9A93A', red: '#D9483B', trough: '#4A4038' };
 const INFO = {
   monica: { tag: 'CRYPTO TO NAIRA IN SECONDS', stats: [['POWER', 3], ['SPEED', 5], ['RANGE', 4], ['DEFENSE', 3]], quote: 'Sixty seconds. That is all it ever takes.' },
   vendor: { tag: 'CASH ONLY. NO CHANGE.', stats: [['POWER', 5], ['SPEED', 3], ['RANGE', 3], ['DEFENSE', 4]], quote: 'My rate, my rules. You just paid the hidden charges!' },
@@ -728,14 +729,17 @@ const clamp01 = t => Math.max(0, Math.min(1, t));
 const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
 const backOut = t => { t = clamp01(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 let hits = []; // tap targets for the current screen: [x, y, w, h, value]
-function text(str, x, y, size = 8, color = UI.text, align = 'left', shadow = UI.ink, font = FONT) {
-  ctx.font = `${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'top';
+const bodyFont = size => `600 ${Math.round(size * 1.4)}px ${FONT}`;
+const dispFont = size => `900 ${Math.round(size * 1.3)}px ${DISPLAY}`;
+function text(str, x, y, size = 8, color = UI.text, align = 'left', shadow = null, font = FONT) {
+  ctx.font = font === FONT ? bodyFont(size) : `${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'top';
   if (shadow) { ctx.fillStyle = shadow; ctx.fillText(str, x + 1, y + 1); }
   ctx.fillStyle = color; ctx.fillText(str, x, y);
 }
+function dwidth(str, size) { ctx.font = dispFont(size); return ctx.measureText(str).width; }
 function dtext(str, x, y, size, color, align = 'center', outline = UI.ink, scale = 1) {
   ctx.save(); ctx.translate(x, y); if (scale !== 1) ctx.scale(scale, scale);
-  ctx.font = `${size}px ${DISPLAY}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = dispFont(size); ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = Math.max(2, size / 5); ctx.strokeText(str, 0, 0); ctx.fillStyle = outline; ctx.fillText(str, 1.5, 2); }
   ctx.fillStyle = color; ctx.fillText(str, 0, 0); ctx.restore();
 }
@@ -745,75 +749,76 @@ function idle(id, x, y, facing, scale = 2, anim) {
   const a = anim || MENU_ANIMS[id]; const f = a.frame;
   drawSpr(a.owner, `${f[0]},${f[1]}`, x + f[5] * facing * scale, y + f[6] * scale, facing, scale);
 }
-function shade(alpha) { ctx.fillStyle = `rgba(12,6,20,${alpha})`; ctx.fillRect(0, 0, W, H); }
+function shade(alpha) { ctx.fillStyle = `rgba(31,27,22,${alpha})`; ctx.fillRect(0, 0, W, H); }
+function paper() { // cream background with slow diagonal pinstripes
+  ctx.fillStyle = UI.paper; ctx.fillRect(0, 0, W, H);
+  for (let i = -2; i < 24; i++) slant(i * 36 - (game.t * 0.25 % 36), 0, 10, H, 70, UI.paper2);
+}
 
 // ---- in-fight HUD
 function drawBar(f, mirrored) {
   ctx.save(); if (mirrored) { ctx.translate(W, 0); ctx.scale(-1, 1); }
-  // portrait frame
   slant(6, 6, 56, 50, 6, UI.ink); slantPath(9, 9, 50, 44, 5); ctx.save(); ctx.clip();
   ctx.fillStyle = f.c.barDark; ctx.fillRect(0, 0, 70, 60);
   const s = spr(f.id, '9000,0'); ctx.drawImage(ART[f.id].img, s[0], s[1], 64, 64, 2, 2, 64, 64); ctx.restore();
-  // life
   const x = 66, y = 12, w = 226, h = 14;
   slant(x - 3, y - 3, w + 6, h + 6, 9, UI.ink);
   slantPath(x, y, w, h, 7); ctx.save(); ctx.clip();
-  ctx.fillStyle = '#3A1E2C'; ctx.fillRect(x, y, w + 10, h);
+  ctx.fillStyle = UI.trough; ctx.fillRect(x, y, w + 10, h);
   const chip = Math.round((w + 8) * f.lifeShown / f.c.life), real = Math.round((w + 8) * f.life / f.c.life);
   ctx.fillStyle = UI.red; ctx.fillRect(x, y, chip, h);
   const low = f.life / f.c.life < 0.25;
-  ctx.fillStyle = low && (game.t >> 3) % 2 ? '#FFB060' : f.c.bar; ctx.fillRect(x, y, real, h);
+  ctx.fillStyle = low && (game.t >> 3) % 2 ? '#F2B45A' : f.c.bar; ctx.fillRect(x, y, real, h);
   ctx.fillStyle = f.c.accent; ctx.fillRect(x, y, real, 3);
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x, y + h - 3, real, 3);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x, y + h - 3, real, 3);
   ctx.restore();
-  // round pips
-  for (let i = 0; i < 2; i++) { const px = x + w - 12 - i * 14, py = y + h + 8; ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4); ctx.fillStyle = UI.ink; ctx.fillRect(-5, -5, 10, 10); ctx.fillStyle = i < f.wins ? UI.gold : '#3A2840'; ctx.fillRect(-3.5, -3.5, 7, 7); ctx.restore(); }
-  // super meter
+  for (let i = 0; i < 2; i++) { const px = x + w - 12 - i * 14, py = y + h + 8; ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4); ctx.fillStyle = UI.ink; ctx.fillRect(-5, -5, 10, 10); ctx.fillStyle = i < f.wins ? UI.gold : UI.trough; ctx.fillRect(-3.5, -3.5, 7, 7); ctx.restore(); }
   const mx = 14, my = H - 22, seg = 52;
   const lvl = Math.floor(f.power / 1000), part = (f.power % 1000) / 1000;
   slant(mx - 4, my - 4, seg * 3 + 34, 18, 5, UI.ink);
   for (let i = 0; i < 3; i++) {
     const sx = mx + 24 + i * (seg + 2);
-    slant(sx, my, seg, 10, 4, '#2E2238');
+    slant(sx, my, seg, 10, 4, UI.trough);
     const fill = i < lvl ? 1 : i === lvl ? part : 0;
-    if (fill > 0) { slantPath(sx, my, seg, 10, 4); ctx.save(); ctx.clip(); ctx.fillStyle = i < lvl ? (((game.t >> 2) + i) % 6 === 0 ? '#FFFFFF' : f.c.accent) : f.c.bar; ctx.fillRect(sx, my, (seg + 4) * fill, 10); ctx.restore(); }
+    if (fill > 0) { slantPath(sx, my, seg, 10, 4); ctx.save(); ctx.clip(); ctx.fillStyle = i < lvl ? (((game.t >> 2) + i) % 6 === 0 ? UI.light : f.c.accent) : f.c.bar; ctx.fillRect(sx, my, (seg + 4) * fill, 10); ctx.restore(); }
   }
   ctx.restore();
-  // text is drawn un-mirrored
   const R = mirrored;
-  dtext(f.c.name, R ? W - 70 : 70, 36, 11, UI.text, R ? 'right' : 'left');
-  dtext(String(lvl), R ? W - 26 : 26, H - 17, 14, lvl ? f.c.accent : UI.muted);
-  if (lvl > 0 && (game.t >> 4) % 2) text('SUPER READY', R ? W - 14 : 14, H - 36, 8, UI.gold, R ? 'right' : 'left');
-  if (f.buff > 0) text('FINAL PRICE  ATK x1.2', R ? W - 14 : 14, H - 48, 8, '#EE8C48', R ? 'right' : 'left');
+  // name plate
+  const nw = dwidth(f.c.name, 11) + 16;
+  slant(R ? W - 66 - nw : 64, 30, nw, 14, 5, UI.ink);
+  dtext(f.c.name, R ? W - 74 : 72, 37, 11, UI.light, R ? 'right' : 'left', null);
+  dtext(String(lvl), R ? W - 26 : 26, H - 17, 14, lvl ? f.c.accent : UI.line, 'center', null);
+  if (lvl > 0 && (game.t >> 4) % 2) { const tw = 74; slant(R ? W - 14 - tw : 12, H - 40, tw, 14, 4, UI.gold); text('SUPER READY', R ? W - 14 - tw / 2 + 2 : 12 + tw / 2 + 2, H - 39, 8, UI.ink, 'center'); }
+  if (f.buff > 0) { slant(R ? W - 14 - 120 : 12, H - 58, 120, 14, 4, UI.ink); text('FINAL PRICE  ATK x1.2', R ? W - 14 - 60 : 72, H - 57, 8, '#EE8C48', 'center'); }
 }
 function drawHUD() {
   const [a, b] = game.fighters;
   drawBar(a, false); drawBar(b, true);
-  // timer badge
-  slant(W / 2 - 25, 5, 50, 32, 0, UI.ink); slant(W / 2 - 22, 8, 44, 26, 0, '#2A1A34');
-  ctx.fillStyle = UI.gold; ctx.fillRect(W / 2 - 22, 8, 44, 2);
+  slant(W / 2 - 25, 5, 50, 32, 0, UI.ink); slant(W / 2 - 22, 8, 44, 26, 0, UI.paper);
+  ctx.fillStyle = UI.gold; ctx.fillRect(W / 2 - 22, 8, 44, 3);
   const tLow = game.timer <= 10 && game.fighting;
-  dtext(String(Math.max(0, game.timer)).padStart(2, '0'), W / 2, 22, 18, tLow && (game.t >> 3) % 2 ? UI.red : UI.text, 'center', null);
+  dtext(String(Math.max(0, game.timer)).padStart(2, '0'), W / 2, 23, 18, tLow && (game.t >> 3) % 2 ? UI.red : UI.ink, 'center', null);
   hits.push([W / 2 - 25, 5, 50, 32, 'pause']);
-  // combo counters (shown on the attacker's side)
   for (const [def, side] of [[b, 0], [a, 1]]) {
     const lc = def.lastCombo; if (!lc || lc.n < 2) continue;
     const age = game.t - lc.t; if (age > 70) continue;
     const slide = easeOut(age / 8) * (age > 55 ? 1 - (age - 55) / 15 : 1);
     const x = side === 0 ? -80 + 96 * slide : W + 80 - 96 * slide, al = side === 0 ? 'left' : 'right';
     const pop = backOut(Math.min(1, (game.t - lc.t) / 6));
+    const nw = dwidth(String(lc.n), 30);
     dtext(String(lc.n), x, 96, 30, UI.gold, al, UI.ink, 0.6 + 0.4 * pop);
-    dtext('HITS', side === 0 ? x + 6 + String(lc.n).length * 24 : x - 6 - String(lc.n).length * 24, 100, 12, UI.text, al);
-    text(`${lc.dmg} DMG`, x, 116, 8, UI.muted, al);
+    dtext('HITS', side === 0 ? x + nw + 6 : x - nw - 6, 101, 13, UI.light, al, UI.ink);
+    const dw = 70; slant(side === 0 ? x - 2 : x - dw + 2, 116, dw, 13, 4, UI.ink);
+    text(`${lc.dmg} DMG`, side === 0 ? x + 4 : x - 4, 117, 8, UI.light, al);
   }
-  // special-move callouts
   for (const c of game.callouts) {
     const inT = easeOut(c.t / 8), outT = c.t > c.life - 10 ? (c.t - (c.life - 10)) / 10 : 0;
-    const k = inT * (1 - outT), wPlate = 12 + c.name.length * 10;
+    const k = inT * (1 - outT), wPlate = dwidth(c.name, 12) + 26;
     const px = c.side === 0 ? -wPlate + (wPlate + 18) * k : W - (wPlate + 14) * k;
-    slant(px - 4, 52, wPlate, 22, 6, UI.ink);
-    ctx.fillStyle = c.color; ctx.fillRect(c.side === 0 ? px - 4 : px + wPlate - 8, 52, 4, 22);
-    dtext(c.name, px + wPlate / 2, 63, 12, c.color, 'center', null);
+    slant(px - 4, 50, wPlate, 22, 6, UI.paper);
+    ctx.fillStyle = c.color; ctx.fillRect(c.side === 0 ? px - 4 : px + wPlate - 8, 50, 5, 22);
+    dtext(c.name, px + wPlate / 2, 61, 12, UI.ink, 'center', null);
   }
 }
 function drawBanner() {
@@ -823,33 +828,34 @@ function drawBanner() {
     const bar = 30 * easeOut(t / 8) * (t > L - 8 ? (L - t) / 8 : 1);
     ctx.fillStyle = UI.ink; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
     const x = W / 2 + (1 - easeOut(t / 12)) * 420 - (t > L - 10 ? easeOut((t - (L - 10)) / 10) * 420 : 0);
-    slant(x - 150, 150, 300, 44, 14, 'rgba(18,10,24,0.85)');
-    dtext(bn.text, x + 7, 173, 30, bn.text.startsWith('FINAL') ? UI.gold : UI.text);
+    slant(x - 150, 150, 300, 44, 14, UI.paper);
+    ctx.fillStyle = UI.gold; ctx.fillRect(x - 136, 190, 272, 4);
+    dtext(bn.text, x + 7, 172, 30, UI.ink, 'center', null);
   } else if (bn.kind === 'fight') {
     const s = 1.9 - 0.9 * backOut(t / 10), a = t > L - 10 ? (L - t) / 10 : 1;
-    ctx.globalAlpha = clamp01(a); dtext('FIGHT!', W / 2, 172, 52, UI.gold, 'center', UI.ink, s); ctx.globalAlpha = 1;
+    ctx.globalAlpha = clamp01(a); dtext('FIGHT!', W / 2, 172, 56, UI.gold, 'center', UI.ink, s); ctx.globalAlpha = 1;
   } else {
     const s = 1.6 - 0.6 * backOut(t / 10);
     const big = bn.text === 'K.O.';
-    dtext(bn.text, W / 2, 168, big ? 72 : 44, big ? UI.red : UI.gold, 'center', big ? '#FFFFFF' : UI.ink, s);
+    dtext(bn.text, W / 2, 168, big ? 78 : 48, big ? UI.red : UI.gold, 'center', big ? UI.paper : UI.ink, s);
   }
 }
 function drawCutIn() {
   const f = game.pauseOwner, p = 1 - game.pauseT / 40, right = f.side === 1;
-  shade(0.6);
+  shade(0.55);
   const k = easeOut(p / 0.25), out = p > 0.85 ? easeOut((p - 0.85) / 0.15) : 0;
   ctx.save();
   slantPath(-40, 112, W + 80, 96, 30); ctx.clip();
   ctx.fillStyle = f.c.barDark; ctx.fillRect(0, 100, W, 120);
-  ctx.fillStyle = f.c.bar; for (let i = -2; i < 14; i++) { const x = ((i * 60 + game.t * 6) % (W + 120)) - 60; slant(x, 112, 18, 96, 30, f.c.bar); }
+  for (let i = -2; i < 14; i++) { const x = ((i * 60 + game.t * 6) % (W + 120)) - 60; slant(x, 112, 18, 96, 30, f.c.bar); }
   const s = spr(f.id, '9000,1');
   const px = right ? W - 230 + (1 - k) * 260 + out * 260 : -6 - (1 - k) * 260 - out * 260;
   ctx.drawImage(ART[f.id].img, s[0], s[1] + 84, s[2], 120, Math.round(px), 100, s[2], 120);
   ctx.restore();
-  ctx.fillStyle = UI.ink; slant(-40, 108, W + 80, 4, 30, UI.ink); slant(-40, 208, W + 80, 4, 30, UI.ink);
+  slant(-40, 108, W + 80, 4, 30, UI.paper); slant(-40, 208, W + 80, 4, 30, UI.paper);
   const tx = right ? 40 + (1 - k) * -300 : W - 40 + (1 - k) * 300;
-  text('SUPER', tx, 132, 8, UI.text, right ? 'left' : 'right');
-  dtext(f.c.supName, tx, 162, 26, f.c.accent, right ? 'left' : 'right');
+  text('SUPER', tx, 128, 8, UI.light, right ? 'left' : 'right');
+  dtext(f.c.supName, tx, 164, 30, f.c.accent, right ? 'left' : 'right');
 }
 function drawFight() {
   const shakeX = game.shake ? ((game.t % 2) ? 2 : -2) : 0, shakeY = game.shake > 6 ? ((game.t % 3) - 1) : 0;
@@ -872,54 +878,56 @@ function drawFight() {
   drawHUD();
   drawBanner();
   if (game.koT > 130 && game.winner) {
-    const k = easeOut((game.koT - 130) / 12);
-    slant(W / 2 - 170 + (1 - k) * -400, 200, 340, 40, 12, 'rgba(18,10,24,0.85)');
-    dtext(`${game.winner.c.name} WINS`, W / 2 + 6 + (1 - k) * -400, 221, 24, game.winner.c.accent);
+    const k = easeOut((game.koT - 130) / 12), ox = (1 - k) * -400;
+    slant(W / 2 - 170 + ox, 200, 340, 40, 12, UI.paper);
+    ctx.fillStyle = game.winner.c.bar; ctx.fillRect(W / 2 - 158 + ox, 236, 316, 4);
+    dtext(`${game.winner.c.name} WINS`, W / 2 + 6 + ox, 220, 26, UI.ink, 'center', null);
   }
-  if (game.flash > 0) { ctx.fillStyle = `rgba(255,248,232,${game.flash / 10})`; ctx.fillRect(0, 0, W, H); }
+  if (game.flash > 0) { ctx.fillStyle = `rgba(247,243,236,${game.flash / 10})`; ctx.fillRect(0, 0, W, H); }
   if (game.paused) drawPause();
 }
 function menuList(items, x, y, gap, sel, w = 210) {
   items.forEach((s, i) => {
     const yy = y + i * gap, on = i === sel;
-    slant(x - w / 2, yy - 10, w, 20, 8, on ? UI.gold : 'rgba(18,10,24,0.78)');
-    if (on) { ctx.fillStyle = UI.ink; ctx.fillRect(x - w / 2 - 2, yy - 10, 4, 20); }
-    dtext(s, x + 4, yy, 11, on ? UI.ink : UI.text, 'center', null);
+    slant(x - w / 2, yy - 10, w, 20, 8, on ? UI.ink : UI.paper2);
+    if (on) { ctx.fillStyle = UI.gold; ctx.fillRect(x - w / 2 - 1, yy - 10, 5, 20); }
+    dtext(s, x + 4, yy, 12, on ? UI.light : UI.ink, 'center', null);
     hits.push([x - w / 2, yy - 10, w + 8, 20, i]);
   });
 }
 function drawPause() {
-  shade(0.72);
+  shade(0.55);
   if (game.showMoves) { drawMoveList(true); return; }
-  dtext('PAUSED', W / 2, 96, 30, UI.text);
-  menuList(['RESUME', 'MOVE LIST', 'RESTART MATCH', 'MAIN MENU'], W / 2, 148, 28, game.menuIdx);
-  text('ESC TO RESUME', W / 2, 270, 8, UI.muted, 'center');
+  slant(W / 2 - 140, 64, 280, 230, 0, UI.paper);
+  ctx.fillStyle = UI.gold; ctx.fillRect(W / 2 - 140, 64, 280, 4);
+  dtext('PAUSED', W / 2, 98, 30, UI.ink, 'center', null);
+  menuList(['RESUME', 'MOVE LIST', 'RESTART MATCH', 'MAIN MENU'], W / 2, 142, 28, game.menuIdx);
+  text('ESC TO RESUME', W / 2, 266, 8, UI.muted, 'center');
 }
 
 // ---- menus
-function backdrop(dim = 0.45) {
-  const camX = STAGE_W / 2 + Math.sin(game.t / 260) * 160;
-  stageCur.draw(ctx, camX, game.t, 0.15);
-  shade(dim);
-}
 function drawLogo(y, scale = 1) {
   const bob = Math.round(Math.sin(game.t / 40) * 2);
-  dtext('MONICA', W / 2, y + bob, 40 * scale, '#83D927');
-  slant(W / 2 - 26, y + 24 + bob, 52, 22, 6, UI.gold);
-  dtext('VS', W / 2 + 3, y + 35 + bob, 14, UI.ink, 'center', null);
-  dtext('THE VENDOR', W / 2, y + 66 + bob, 30 * scale, '#EE8C48');
+  dtext('MONICA', W / 2, y + bob, 46 * scale, '#83D927');
+  slant(W / 2 - 26, y + 26 + bob, 52, 22, 6, UI.ink);
+  dtext('VS', W / 2 + 3, y + 37 + bob, 15, UI.gold, 'center', null);
+  dtext('THE VENDOR', W / 2, y + 70 + bob, 38 * scale, '#EE8C48');
 }
 function drawTitle() {
-  backdrop(0.35);
-  ctx.fillStyle = 'rgba(12,6,20,0.55)'; ctx.fillRect(0, H - 70, W, 70);
+  paper();
+  // a strip of the current stage behind the fighters
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 250, W, 110); ctx.clip();
+  stageCur.draw(ctx, STAGE_W / 2 + Math.sin(game.t / 260) * 160, game.t, 0.15); ctx.restore();
+  ctx.fillStyle = UI.ink; ctx.fillRect(0, 248, W, 3);
   idle('monica', 120, 352, 1); idle('vendor', 520, 352, -1);
-  drawLogo(60);
+  drawLogo(46);
   hits = [];
   if (game.titlePhase === 0) {
-    if ((game.t >> 5) % 2 === 0) dtext(IS_TOUCH ? 'TAP TO START' : 'PRESS ENTER', W / 2, 232, 14, UI.text);
+    if ((game.t >> 5) % 2 === 0) { slant(W / 2 - 80, 186, 160, 26, 8, UI.ink); dtext(IS_TOUCH ? 'TAP TO START' : 'PRESS ENTER', W / 2 + 4, 199, 14, UI.light, 'center', null); }
     hits.push([0, 0, W, H, 0]);
-  } else menuList(['1 PLAYER VS CPU', '2 PLAYERS', 'WATCH CPU VS CPU', 'MOVE LIST'], W / 2, 190, 26, game.menuIdx);
-  text('ORIGINAL PIXEL ART  ·  LAGOS 2026', W / 2, H - 14, 8, UI.muted, 'center', null);
+  } else menuList(['1 PLAYER VS CPU', '2 PLAYERS', 'WATCH CPU VS CPU', 'MOVE LIST'], W / 2, 162, 23, game.menuIdx);
+  slant(W / 2 - 110, H - 22, 220, 16, 5, UI.ink);
+  text('ORIGINAL PIXEL ART  ·  LAGOS 2026', W / 2, H - 20, 8, UI.light, 'center');
 }
 const MOVES = {
   monica: [['INSTANT PAYOUT', 'SP  or  QCF + P'], ['ZERO-FEE KICK', 'DOWN+SP  or  QCF + K'], ['60S TO CASH  (SUPER)', 'SUPER  or  QCFx2 + LP+HP'], ['KYC CHECK  (THROW)', 'FWD + HP up close'], ['FAST TRANSFER', 'FWD FWD  (dash)']],
@@ -930,63 +938,66 @@ const BASICS = {
   vendor: ['LP HAGGLE JAB', 'HP MARKUP HAYMAKER', 'LK SHIN TAX', 'HK STALL KICK', 'DOWN BODY BARGAIN', 'AIR HAMMER PRICE'],
 };
 function drawMoveList(inPause) {
-  if (!inPause) backdrop(0.75);
-  dtext('MOVE LIST', W / 2, 26, 22, UI.gold);
+  paper();
+  dtext('MOVE LIST', W / 2, 26, 24, UI.ink, 'center', null);
+  ctx.fillStyle = UI.gold; ctx.fillRect(W / 2 - 40, 40, 80, 3);
   ['monica', 'vendor'].forEach((id, c) => {
     const x = 24 + c * 312;
-    slant(x - 6, 46, 290, 26, 8, CHAR[id].barDark);
-    dtext(CHAR[id].name, x + 6, 59, 13, CHAR[id].accent, 'left', null);
-    MOVES[id].forEach(([n, i], r) => { text(n, x, 80 + r * 25, 8, UI.text, 'left', null); text(i, x, 91 + r * 25, 8, UI.muted, 'left', null); });
-    BASICS[id].forEach((b, r) => { const [btn, ...nm] = b.split(' '); const bx = x + (r % 2) * 154, by = 236 + Math.floor(r / 2) * 12; text(btn, bx, by, 8, CHAR[id].accent, 'left', null); text(nm.join(' '), bx + (btn.length + 1) * 8, by, 8, UI.text, 'left', null); });
+    slant(x - 6, 50, 290, 24, 8, CHAR[id].barDark);
+    dtext(CHAR[id].name, x + 8, 62, 14, UI.light, 'left', null);
+    MOVES[id].forEach(([n, i], r) => { text(n, x, 82 + r * 25, 8, UI.ink, 'left'); text(i, x, 94 + r * 25, 8, UI.muted, 'left'); });
+    BASICS[id].forEach((b, r) => { const [btn, ...nm] = b.split(' '); const bx = x + (r % 2) * 150, by = 238 + Math.floor(r / 2) * 14; ctx.font = bodyFont(8); const bw = ctx.measureText(btn).width; text(btn, bx, by, 8, CHAR[id].bar, 'left'); text(nm.join(' '), bx + bw + 6, by, 8, UI.ink, 'left'); });
   });
-  slant(18, 290, W - 36, 44, 8, 'rgba(18,10,24,0.85)');
-  text('MOVE  WASD / ARROWS     PUNCH  U I     KICK  J K     SPECIAL  O     SUPER  L', W / 2, 298, 8, UI.text, 'center', null);
-  text('BLOCK: hold back  ·  COMBOS: light > heavy > special > super  ·  PAUSE: Esc', W / 2, 314, 8, UI.muted, 'center', null);
+  slant(18, 290, W - 36, 46, 8, UI.ink);
+  text('MOVE  WASD / ARROWS     PUNCH  U I     KICK  J K     SPECIAL  O     SUPER  L', W / 2, 297, 8, UI.light, 'center');
+  text('BLOCK: hold back  ·  COMBOS: light > heavy > special > super  ·  PAUSE: Esc', W / 2, 315, 8, UI.line, 'center');
   hits = [[0, 0, W, H, 0]];
 }
 function drawSelect() {
   const ids = ['monica', 'vendor'];
   const p1 = ids[game.selIdx[0]], p2 = game.mode === 'versus' ? ids[game.selIdx[1]] : ids[game.selIdx[0] ^ 1];
-  ctx.fillStyle = CHAR[p1].barDark; ctx.fillRect(0, 0, W, H);
-  ctx.save(); slantPath(W / 2 - 40, -10, W, H + 20, 80); ctx.clip(); ctx.fillStyle = CHAR[p2].barDark; ctx.fillRect(0, 0, W, H); ctx.restore();
-  ctx.fillStyle = 'rgba(12,6,20,0.35)'; for (let i = -2; i < 22; i++) slant(i * 40 - (game.t % 40), 0, 14, H, 60, 'rgba(12,6,20,0.25)');
-  shade(0.25);
-  idle(p1, 206, 350, 1); idle(p2, 434, 350, -1);
-  dtext('CHOOSE YOUR FIGHTER', W / 2, 20, 16, UI.text);
+  paper();
+  // a colour slab behind each fighter, in their own brand colour
+  slant(176, 104, 100, H, 30, CHAR[p1].bar); slant(372, 104, 100, H, 30, CHAR[p2].bar);
+  idle(p1, 226, 350, 1); idle(p2, 414, 350, -1);
+  dtext('CHOOSE YOUR FIGHTER', W / 2, 20, 18, UI.ink, 'center', null);
   hits = [];
-  // fighter tiles
   ids.forEach((id, i) => {
-    const x = W / 2 - 58 + i * 64, y = 36, s = spr(id, '9000,0');
+    const x = W / 2 - 58 + i * 64, y = 38, s = spr(id, '9000,0');
     const a1 = game.selIdx[0] === i, a2 = game.mode === 'versus' && game.selIdx[1] === i;
-    ctx.fillStyle = a1 ? UI.gold : a2 ? '#7FC8FF' : UI.ink; ctx.fillRect(x - 3, y - 3, 58, 58);
+    ctx.fillStyle = a1 ? UI.gold : a2 ? '#5AA0D8' : UI.ink; ctx.fillRect(x - 3, y - 3, 58, 58);
     ctx.drawImage(ART[id].img, s[0], s[1], 64, 64, x, y, 52, 52);
-    if (a1) text('P1', x + 1, y + 1, 8, UI.ink, 'left', null);
-    if (a2) text(game.mode === 'versus' ? 'P2' : '', x + 36, y + 44, 8, UI.ink, 'left', null);
+    if (a1) { ctx.fillStyle = UI.gold; ctx.fillRect(x - 3, y - 3, 18, 12); text('P1', x, y - 2, 7, UI.ink, 'left'); }
+    if (a2) { ctx.fillStyle = '#5AA0D8'; ctx.fillRect(x + 37, y + 43, 18, 12); text('P2', x + 40, y + 44, 7, UI.ink, 'left'); }
     hits.push([x - 3, y - 3, 58, 58, { kind: 'char', i }]);
   });
-  // info cards
   for (const [id, side] of [[p1, 0], [p2, 1]]) {
     const R = side === 1, x = R ? W - 16 : 16, al = R ? 'right' : 'left';
-    text(side === 0 ? 'PLAYER 1' : game.mode === 'versus' ? 'PLAYER 2' : 'CPU', x, 46, 8, UI.muted, al, null);
-    dtext(CHAR[id].name, x, 70, 18, CHAR[id].accent, al);
-    text(INFO[id].tag, x, 86, 8, UI.text, al);
+    text(side === 0 ? 'PLAYER 1' : game.mode === 'versus' ? 'PLAYER 2' : 'CPU', x, 44, 8, UI.muted, al);
+    dtext(CHAR[id].name, x, 68, 22, UI.ink, al, null);
+    ctx.fillStyle = CHAR[id].bar; ctx.fillRect(R ? x - 40 : x, 82, 40, 3);
+    const tag = INFO[id].tag.split(' '), half = Math.ceil(tag.length / 2);
+    text(tag.slice(0, half).join(' '), x, 90, 8, UI.ink, al); text(tag.slice(half).join(' '), x, 102, 8, UI.ink, al);
     INFO[id].stats.forEach(([n, v], r) => {
-      const y = 108 + r * 16; text(n, R ? x - 62 : x, y, 8, UI.muted, al, null);
-      for (let k = 0; k < 5; k++) { ctx.fillStyle = k < v ? CHAR[id].accent : 'rgba(18,10,24,0.6)'; ctx.fillRect(R ? x - 53 + k * 11 : x + 62 + k * 11, y, 9, 8); }
+      const y = 122 + r * 15; text(n, R ? x - 62 : x, y, 8, UI.muted, al);
+      for (let k = 0; k < 5; k++) { ctx.fillStyle = k < v ? CHAR[id].bar : UI.line; ctx.fillRect(R ? x - 53 + k * 11 : x + 62 + k * 11, y + 2, 9, 8); }
     });
-    text('SPECIALS', x, 180, 8, UI.muted, al, null);
-    MOVES[id].slice(0, 3).forEach(([n], r) => text(n, x, 194 + r * 13, 8, UI.text, al, null));
+    text('SPECIALS', x, 188, 8, UI.muted, al);
+    MOVES[id].slice(0, 3).forEach(([n], r) => text(n, x, 202 + r * 14, 8, UI.ink, al));
   }
   if (game.mode === 'cpu') {
     const names = ['EASY', 'NORMAL', 'HARD'];
-    names.forEach((n, i) => { const x = W / 2 - 66 + i * 46, on = game.difficulty === i; slant(x - 2, H - 58, 42, 16, 4, on ? UI.gold : 'rgba(18,10,24,0.85)'); text(n, x + 20, H - 54, 8, on ? UI.ink : UI.text, 'center', null); hits.push([x - 2, H - 58, 44, 16, { kind: 'diff', i }]); });
-    text('CPU LEVEL  (UP / DOWN)', W / 2, H - 72, 8, UI.text, 'center');
+    slant(W / 2 - 84, H - 78, 168, 44, 6, UI.paper);
+    names.forEach((n, i) => { const x = W / 2 - 68 + i * 46, on = game.difficulty === i; slant(x - 2, H - 58, 42, 16, 4, on ? UI.ink : UI.paper2); text(n, x + 20, H - 56, 7, on ? UI.light : UI.ink, 'center'); hits.push([x - 2, H - 58, 44, 16, { kind: 'diff', i }]); });
+    text('CPU LEVEL  (UP / DOWN)', W / 2, H - 74, 8, UI.ink, 'center');
   }
   if (game.mode === 'versus') {
-    text(game.selDone[0] ? 'P1 READY' : 'P1: A/D, then U', W / 2 - 80, H - 16, 8, game.selDone[0] ? UI.gold : UI.text, 'center');
-    text(game.selDone[1] ? 'P2 READY' : 'P2: ARROWS, then NUM4', W / 2 + 80, H - 16, 8, game.selDone[1] ? UI.gold : UI.text, 'center');
+    slant(W / 2 - 170, H - 22, 340, 16, 5, UI.ink);
+    text(game.selDone[0] ? 'P1 READY' : 'P1: A/D, then U', W / 2 - 80, H - 20, 8, game.selDone[0] ? UI.gold : UI.light, 'center');
+    text(game.selDone[1] ? 'P2 READY' : 'P2: ARROWS, then NUM4', W / 2 + 80, H - 20, 8, game.selDone[1] ? UI.gold : UI.light, 'center');
   } else {
-    slant(W / 2 - 60, H - 30, 120, 22, 6, UI.gold); dtext('FIGHT', W / 2 + 3, H - 19, 12, UI.ink, 'center', null);
+    slant(W / 2 - 60, H - 30, 120, 22, 6, UI.ink); ctx.fillStyle = UI.gold; ctx.fillRect(W / 2 - 61, H - 30, 5, 22);
+    dtext('FIGHT', W / 2 + 3, H - 19, 14, UI.light, 'center', null);
     hits.push([W / 2 - 60, H - 30, 126, 22, { kind: 'go' }]);
   }
 }
@@ -994,42 +1005,45 @@ function drawStageSelect() {
   const n = STAGES.length, sel = game.stageSel;
   const show = sel < n ? STAGES[sel] : STAGES[(game.t >> 4) % n];
   show.draw(ctx, STAGE_W / 2 + Math.sin(game.t / 200) * 160, game.t, 0.2);
-  ctx.fillStyle = 'rgba(12,6,20,0.5)'; ctx.fillRect(0, 0, W, 40); ctx.fillRect(0, H - 116, W, 116);
-  dtext('SELECT STAGE', W / 2, 21, 16, UI.text);
-  dtext(sel < n ? show.name : 'RANDOM', 24, H - 100, 18, UI.gold, 'left');
-  text(sel < n ? show.place : 'Let fate pick the ground', 24, H - 84, 8, UI.text, 'left');
+  ctx.fillStyle = UI.paper; ctx.fillRect(0, 0, W, 40); ctx.fillRect(0, H - 116, W, 116);
+  ctx.fillStyle = UI.ink; ctx.fillRect(0, 40, W, 2); ctx.fillRect(0, H - 118, W, 2);
+  dtext('SELECT STAGE', W / 2, 21, 18, UI.ink, 'center', null);
+  dtext(sel < n ? show.name : 'RANDOM', 24, H - 100, 20, UI.ink, 'left', null);
+  text(sel < n ? show.place : 'Let fate pick the ground', 24 + dwidth(sel < n ? show.name : 'RANDOM', 20) + 12, H - 106, 8, UI.muted, 'left');
   hits = [];
   for (let i = 0; i <= n; i++) {
-    const x = 24 + i * 152, y = H - 66, w = 140, h = 52, on = i === sel;
+    const x = 24 + i * 152, y = H - 72, w = 140, h = 56, on = i === sel;
     ctx.fillStyle = on ? UI.gold : UI.ink; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
     if (i < n) ctx.drawImage(THUMBS[i], x, y, w, h);
-    else { ctx.fillStyle = '#2A1A34'; ctx.fillRect(x, y, w, h); dtext('?', x + w / 2, y + h / 2, 26, UI.gold); }
+    else { ctx.fillStyle = UI.paper2; ctx.fillRect(x, y, w, h); dtext('?', x + w / 2, y + h / 2, 30, UI.ink, 'center', null); }
     hits.push([x - 3, y - 3, w + 6, h + 6, i]);
   }
 }
 function drawVS() {
   const [a, b] = game.vsIds, t = game.vsT, k = easeOut(t / 14);
-  ctx.fillStyle = CHAR[a].barDark; ctx.fillRect(0, 0, W, H);
-  ctx.save(); slantPath(W / 2 - 30, -10, W, H + 20, 60); ctx.clip(); ctx.fillStyle = CHAR[b].barDark; ctx.fillRect(0, 0, W, H); ctx.restore();
-  for (let i = -2; i < 22; i++) slant(i * 40 - (t * 2 % 40), 0, 14, H, 60, 'rgba(12,6,20,0.25)');
+  paper();
+  ctx.save(); slantPath(W / 2 - 30, -10, W, H + 20, 60); ctx.clip(); ctx.fillStyle = UI.paper2; ctx.fillRect(0, 0, W, H); ctx.restore();
+  slant(-230 + 254 * k - 10, 36, 236, 290, 0, CHAR[a].bar);
+  ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); slant(-230 + 254 * k - 10, 36, 236, 290, 0, CHAR[b].bar); ctx.restore();
   drawSpr(a, '9000,1', -230 + 254 * k, 46);
   ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); drawSpr(b, '9000,1', -230 + 254 * k, 46); ctx.restore();
-  dtext('VS', W / 2, 168, 60, UI.gold, 'center', UI.ink, 0.6 + 0.4 * backOut((t - 8) / 10));
-  dtext(CHAR[a].name, 132, 330, 16, CHAR[a].accent); dtext(CHAR[b].name, W - 132, 330, 16, CHAR[b].accent);
-  if (stageCur) text(stageCur.name, W / 2, 252, 8, UI.text, 'center');
+  dtext('VS', W / 2, 168, 64, UI.gold, 'center', UI.ink, 0.6 + 0.4 * backOut((t - 8) / 10));
+  dtext(CHAR[a].name, 132, 336, 18, UI.ink, 'center', null); dtext(CHAR[b].name, W - 132, 336, 18, UI.ink, 'center', null);
+  if (stageCur) { slant(W / 2 - 64, 246, 128, 16, 5, UI.ink); text(stageCur.name, W / 2, 248, 8, UI.light, 'center'); }
   hits = [[0, 0, W, H, 0]];
 }
 function drawResult() {
   const w = game.resultWinner;
-  backdrop(0.55);
+  paper();
+  slant(100, 40, 150, H, 40, w.c.bar);
   idle(w.id, 170, 350, 1, 2, MENU_ANIMS.win);
-  text('WINNER', 370, 70, 8, UI.muted, 'left', null);
-  dtext(w.c.name, 368, 96, 26, w.c.accent, 'left');
-  const words = `"${INFO[w.id].quote}"`.split(' '); let line = '', ly = 120;
-  for (const wd of words) { if ((line + wd).length > 30) { text(line.trim(), 370, ly, 8, UI.text, 'left', null); line = ''; ly += 13; } line += wd + ' '; }
-  text(line.trim(), 370, ly, 8, UI.text, 'left', null);
+  text('WINNER', 370, 64, 8, UI.muted, 'left');
+  dtext(w.c.name, 368, 92, 30, w.c.bar, 'left', null);
+  const words = `"${INFO[w.id].quote}"`.split(' '); let line = '', ly = 116;
+  for (const wd of words) { if ((line + wd).length > 30) { text(line.trim(), 370, ly, 8, UI.ink, 'left'); line = ''; ly += 14; } line += wd + ' '; }
+  text(line.trim(), 370, ly, 8, UI.ink, 'left');
   hits = [];
-  menuList(['REMATCH', 'CHANGE FIGHTERS', 'MAIN MENU'], 470, 180, 28, game.menuIdx, 200);
+  menuList(['REMATCH', 'CHANGE FIGHTERS', 'MAIN MENU'], 470, 184, 28, game.menuIdx, 200);
 }
 function drawWipe() {
   if (!game.wipe) return;
@@ -1039,7 +1053,7 @@ function drawWipe() {
 }
 function render() {
   ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false;
-  if (game.scene === 'loading') { ctx.fillStyle = UI.ink; ctx.fillRect(0, 0, W, H); dtext('LOADING', W / 2, H / 2, 16, UI.text); return; }
+  if (game.scene === 'loading') { ctx.fillStyle = UI.paper; ctx.fillRect(0, 0, W, H); dtext('LOADING', W / 2, H / 2, 18, UI.ink, 'center', null); return; }
   if (game.scene === 'title') drawTitle();
   else if (game.scene === 'moves') drawMoveList(false);
   else if (game.scene === 'select') drawSelect();
@@ -1118,8 +1132,8 @@ function frame(ts) {
 }
 async function boot() {
   fit(); setupTouchPad(); requestAnimationFrame(frame);
-  try { await Promise.race([document.fonts.load(`16px ${FONT}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  try { await Promise.race([document.fonts.load(`20px ${DISPLAY}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  try { await Promise.race([Promise.all([document.fonts.load(`600 16px ${FONT}`), document.fonts.load(`700 16px ${FONT}`)]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  try { await Promise.race([document.fonts.load(`900 20px ${DISPLAY}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   await loadAssets(); buildStages(); useStage(0);
   MENU_ANIMS.monica = new Anim('monica', 0); MENU_ANIMS.vendor = new Anim('vendor', 0); MENU_ANIMS.win = new Anim('monica', 181);
   game.scene = 'title';

@@ -6,7 +6,7 @@
 <title>Monica vs The Vendor</title>
 <meta name="description" content="A pixel-art 2D fighting game: Monica the Lagos fintech prodigy against The Vendor. Play in your browser vs the CPU, with a friend, or watch.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="theme-color" content="#120A18">
+<meta name="theme-color" content="#F2EEE6">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,23 +15,24 @@
 <meta property="og:description" content="A free pixel-art fighting game you play in your browser. Lagos fintech prodigy vs the king of the market.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap">
 <style>
 /* Layout: one full-window arcade screen, the 640x360 canvas centred and scaled, a slim control bar under it,
    and a touch pad that appears only on touch screens. Single deliberate dark look (arcade cabinet at night). */
 :root {
-  --ink: #1B0F1F;      /* cabinet black, matches the in-game outline shadows */
-  --panel: #2A1A30;    /* control bar */
-  --text: #F3E6F0;
-  --muted: #B9A6C0;
-  --lime: #83D927;     /* Monica accent */
-  --orange: #EE8C48;   /* Vendor accent */
-  --pixel: "Press Start 2P", ui-monospace, "Courier New", monospace;
-  color-scheme: dark;
+  --ink: #1F1B16;      /* warm charcoal */
+  --paper: #F2EEE6;    /* off-white cream */
+  --panel: #E6DFD2;    /* control bar */
+  --text: #1F1B16;
+  --muted: #7A7064;
+  --lime: #1FB84F;     /* Monica brand green */
+  --orange: #D0642A;   /* Vendor burnt orange */
+  --pixel: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
 }
 html, body { height: 100%; }
 body {
-  margin: 0; background: var(--ink); color: var(--text); font-family: var(--pixel);
+  margin: 0; background: var(--paper); color: var(--text); font-family: var(--pixel);
   overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none;
 }
 #app {
@@ -40,20 +41,21 @@ body {
   box-sizing: border-box;
 }
 #stagewrap { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
-canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: var(--ink); max-width: 100%; }
+canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: var(--paper); max-width: 100%; box-shadow: 0 0 0 3px var(--ink); }
 #err { position: absolute; inset: auto 16px 16px; margin: 0; color: var(--orange); font-size: 10px; line-height: 1.6; text-align: center; }
 #bar {
   display: flex; flex-wrap: nowrap; gap: 8px 16px; align-items: center; justify-content: space-between;
   padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  background: var(--panel); font-size: 9px; letter-spacing: 0.04em;
+  background: var(--panel); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; border-top: 3px solid var(--ink);
 }
 #bar .name b:first-child { color: var(--lime); }
 #bar .name b:last-child { color: var(--orange); }
 #bar .tools { display: flex; gap: 8px; }
 #bar button {
-  font: inherit; color: var(--text); background: var(--ink); border: 2px solid #4A3552; padding: 6px 10px; cursor: pointer;
+  font: inherit; color: var(--paper); background: var(--ink); border: 2px solid var(--ink); padding: 6px 12px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 #bar button:hover { border-color: var(--lime); }
+#bar button:active { transform: scale(0.97); }
 #bar button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 @media (max-height: 420px) and (pointer: coarse) { #bar { display: none; } }
 
@@ -61,7 +63,7 @@ canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp
 #touchpad { position: fixed; inset: auto 0 0 0; height: 0; pointer-events: none; z-index: 5; }
 #dpad {
   position: fixed; left: max(18px, env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  width: 132px; height: 132px; border-radius: 50%; background: rgba(42, 26, 48, 0.55); border: 2px solid rgba(243, 230, 240, 0.25);
+  width: 132px; height: 132px; border-radius: 50%; background: rgba(31, 27, 22, 0.45); border: 2px solid rgba(243, 230, 240, 0.25);
   pointer-events: auto; touch-action: none; display: grid; place-items: center;
 }
 #dpad .knob { width: 56px; height: 56px; border-radius: 50%; background: rgba(243, 230, 240, 0.35); pointer-events: none; }
@@ -71,7 +73,7 @@ canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp
 }
 #btns button {
   width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(243, 230, 240, 0.35);
-  background: rgba(42, 26, 48, 0.6); color: var(--text); font: 8px/1.2 var(--pixel); touch-action: none;
+  background: rgba(31, 27, 22, 0.5); color: var(--text); font: 700 12px/1.1 var(--pixel); touch-action: none;
 }
 #btns button.p { border-color: rgba(131, 217, 39, 0.7); }
 #btns button.k { border-color: rgba(238, 140, 72, 0.7); }
