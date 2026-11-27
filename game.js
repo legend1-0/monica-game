@@ -16,7 +16,7 @@ const CHAR = {
     id: 'monica', name: 'MONICA', life: 950, atk: 100, def: 95, walkF: 4.6, walkB: -4.0,
     jumpY: -15.4, jumpF: 4.6, jumpB: -4.6, grav: 0.86, front: 26, back: 24, spark: 6030,
     accent: '#83D927', bar: '#1FB84F', barDark: '#056A2B',
-    rush: 1000, hop: 1100, sup: 3000, rushName: 'RELAY RUSH', hopName: 'FLYING RELAY KICK', supName: '60S TO CASH',
+    rush: 1000, hop: 1100, sup: 3000, rushName: 'INSTANT PAYOUT', hopName: 'ZERO-FEE KICK', supName: '60S TO CASH',
     moves: {
       200: { anim: 200, pw: 30, hits: [{ e: 3, d: 25, g: 'M', k: 0, v: 4, av: [2, -4], p: 8 }] },
       210: { anim: 210, pw: 45, hits: [{ e: 4, d: 70, g: 'M', k: 2, v: 7, av: [3.5, -4], p: 10 }] },
@@ -37,7 +37,7 @@ const CHAR = {
     id: 'vendor', name: 'THE VENDOR', life: 1050, atk: 110, def: 105, walkF: 3.8, walkB: -3.4,
     jumpY: -14.8, jumpF: 4.2, jumpB: -4.4, grav: 0.9, front: 30, back: 28, spark: 6010,
     accent: '#EE8C48', bar: '#D0642A', barDark: '#6E2A0E',
-    rush: 1000, hop: 1200, sup: 3100, rushName: 'HAYMAKER RUSH', hopName: 'HAMMER DROP', supName: 'MARKET OVERLOAD',
+    rush: 1000, hop: 1200, sup: 3100, rushName: 'PARALLEL RATE RUSH', hopName: 'PRICE CRASH', supName: 'MARKET OVERLOAD',
     moves: {
       200: { anim: 200, pw: 30, hits: [{ e: 3, d: 29, g: 'M', k: 0, v: 4, av: [2, -4], p: 8 }] },
       210: { anim: 210, pw: 45, hits: [{ e: 4, d: 80, g: 'M', k: 2, v: 7, av: [3.5, -4], p: 10 }] },
@@ -218,7 +218,7 @@ function buildStages() {
     st.draw(x, STAGE_W / 2, 0, 0); THUMBS[i] = c;
   });
 }
-const SPECIAL_NAMES = { monica: { 1000: 'RELAY RUSH', 1100: 'FLYING RELAY KICK' }, vendor: { 1000: 'HAYMAKER RUSH', 1200: 'HAMMER DROP', 1100: 'CHARGING ATTACK', 3200: 'THE FINAL PRICE' } };
+const SPECIAL_NAMES = { monica: { 1000: 'INSTANT PAYOUT', 1100: 'ZERO-FEE KICK', 810: 'KYC CHECK' }, vendor: { 1000: 'PARALLEL RATE RUSH', 1200: 'PRICE CRASH', 1100: 'HIDDEN CHARGES', 3200: 'THE FINAL PRICE', 810: 'NO CHANGE' } };
 
 // ------------------------------------------------------------------ fighter
 const HITSTUN = [12, 15, 18];
@@ -415,7 +415,7 @@ class Fighter {
       case 800: // throw attempt
         if (an.enteredElem(2)) {
           if (this.bodyDist(o) < 16 && o.grounded && o.moveType() !== 'H' && !o.ko && o.st !== 5110 && o.st !== 5120) {
-            this.st = 810; o.set(820); o.thrower = this; o.facing = -this.facing; this.power = Math.min(3000, this.power + 60);
+            this.st = 810; game.callout(this, SPECIAL_NAMES[this.id][810]); o.set(820); o.thrower = this; o.facing = -this.facing; this.power = Math.min(3000, this.power + 60);
           }
         }
         if (an.ended) this.set(0); break;
@@ -721,8 +721,8 @@ const game = {
 const DISPLAY = '"Bungee", "Press Start 2P", Impact, sans-serif';
 const UI = { ink: '#120A18', panel: '#1E1228', line: '#3B2A4A', text: '#FFF4E8', muted: '#B9A6C8', gold: '#FFD25A', red: '#E5484D' };
 const INFO = {
-  monica: { tag: 'LAGOS FINTECH PRODIGY', stats: [['POWER', 3], ['SPEED', 5], ['RANGE', 4], ['DEFENSE', 3]], quote: 'Sixty seconds. That is all it ever takes.' },
-  vendor: { tag: 'KING OF THE MARKET', stats: [['POWER', 5], ['SPEED', 3], ['RANGE', 3], ['DEFENSE', 4]], quote: 'Everything has a price. Yours was cheap!' },
+  monica: { tag: 'CRYPTO TO NAIRA IN SECONDS', stats: [['POWER', 3], ['SPEED', 5], ['RANGE', 4], ['DEFENSE', 3]], quote: 'Sixty seconds. That is all it ever takes.' },
+  vendor: { tag: 'CASH ONLY. NO CHANGE.', stats: [['POWER', 5], ['SPEED', 3], ['RANGE', 3], ['DEFENSE', 4]], quote: 'My rate, my rules. You just paid the hidden charges!' },
 };
 const clamp01 = t => Math.max(0, Math.min(1, t));
 const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
@@ -922,8 +922,12 @@ function drawTitle() {
   text('ORIGINAL PIXEL ART  ·  LAGOS 2026', W / 2, H - 14, 8, UI.muted, 'center', null);
 }
 const MOVES = {
-  monica: [['RELAY RUSH', 'SP  or  QCF + P'], ['FLYING RELAY KICK', 'DOWN+SP  or  QCF + K'], ['60S TO CASH  (SUPER)', 'SUPER  or  QCFx2 + LP+HP'], ['THROW', 'FWD + HP up close'], ['DASH / BACKSTEP', 'FWD FWD / BACK BACK']],
-  vendor: [['HAYMAKER RUSH', 'SP  or  QCF + P'], ['HAMMER DROP', 'DOWN+SP  or  QCF + K'], ['CHARGING ATTACK', 'BACK+SP  or  [BACK] FWD + LP'], ['THE FINAL PRICE', 'DOWN+SUPER  or  D D + LP+HP'], ['MARKET OVERLOAD  (SUPER)', 'SUPER  or  QCFx2 + LK+HK'], ['THROW', 'FWD + HP up close']],
+  monica: [['INSTANT PAYOUT', 'SP  or  QCF + P'], ['ZERO-FEE KICK', 'DOWN+SP  or  QCF + K'], ['60S TO CASH  (SUPER)', 'SUPER  or  QCFx2 + LP+HP'], ['KYC CHECK  (THROW)', 'FWD + HP up close'], ['FAST TRANSFER', 'FWD FWD  (dash)']],
+  vendor: [['PARALLEL RATE RUSH', 'SP  or  QCF + P'], ['PRICE CRASH', 'DOWN+SP  or  QCF + K'], ['HIDDEN CHARGES', 'BACK+SP  or  [BACK] FWD + LP'], ['THE FINAL PRICE', 'DOWN+SUPER  or  D D + LP+HP'], ['MARKET OVERLOAD  (SUPER)', 'SUPER  or  QCFx2 + LK+HK'], ['NO CHANGE  (THROW)', 'FWD + HP up close']],
+};
+const BASICS = {
+  monica: ['LP SATOSHI JAB', 'HP BULL RUN', 'LK USDT SNAP', 'HK LIVE RATE KICK', 'DOWN LOW FEE SWEEP', 'AIR TO THE MOON'],
+  vendor: ['LP HAGGLE JAB', 'HP MARKUP HAYMAKER', 'LK SHIN TAX', 'HK STALL KICK', 'DOWN BODY BARGAIN', 'AIR HAMMER PRICE'],
 };
 function drawMoveList(inPause) {
   if (!inPause) backdrop(0.75);
@@ -932,11 +936,12 @@ function drawMoveList(inPause) {
     const x = 24 + c * 312;
     slant(x - 6, 46, 290, 26, 8, CHAR[id].barDark);
     dtext(CHAR[id].name, x + 6, 59, 13, CHAR[id].accent, 'left', null);
-    MOVES[id].forEach(([n, i], r) => { text(n, x, 84 + r * 30, 8, UI.text, 'left', null); text(i, x, 96 + r * 30, 8, UI.muted, 'left', null); });
+    MOVES[id].forEach(([n, i], r) => { text(n, x, 80 + r * 25, 8, UI.text, 'left', null); text(i, x, 91 + r * 25, 8, UI.muted, 'left', null); });
+    BASICS[id].forEach((b, r) => { const [btn, ...nm] = b.split(' '); const bx = x + (r % 2) * 154, by = 236 + Math.floor(r / 2) * 12; text(btn, bx, by, 8, CHAR[id].accent, 'left', null); text(nm.join(' '), bx + (btn.length + 1) * 8, by, 8, UI.text, 'left', null); });
   });
-  slant(18, 280, W - 36, 50, 8, 'rgba(18,10,24,0.85)');
-  text('MOVE  WASD / ARROWS     PUNCH  U I     KICK  J K     SPECIAL  O     SUPER  L', W / 2, 290, 8, UI.text, 'center', null);
-  text('BLOCK: hold back  ·  COMBOS: light > heavy > special > super  ·  PAUSE: Esc', W / 2, 308, 8, UI.muted, 'center', null);
+  slant(18, 290, W - 36, 44, 8, 'rgba(18,10,24,0.85)');
+  text('MOVE  WASD / ARROWS     PUNCH  U I     KICK  J K     SPECIAL  O     SUPER  L', W / 2, 298, 8, UI.text, 'center', null);
+  text('BLOCK: hold back  ·  COMBOS: light > heavy > special > super  ·  PAUSE: Esc', W / 2, 314, 8, UI.muted, 'center', null);
   hits = [[0, 0, W, H, 0]];
 }
 function drawSelect() {
