@@ -1,6 +1,11 @@
 /* Monica vs The Vendor - browser fighting game.
    Sprites, animations and hit boxes come from the approved IKEMEN package (assets/*.png, assets/*.json).
    Logical screen 640x360, 60 ticks per second, every sprite drawn 1:1 or at whole-number scale. */
+import * as PUP from './puppets.js';
+import * as PFX from './paperfx.js';
+import * as P2 from './lib/paperkit-2d.js';
+import { PaperSound } from './lib/paper-sound.js';
+import { FeltPianoPlayer } from './lib/paper-music.js';
 (() => {
 'use strict';
 
@@ -179,7 +184,14 @@ class Commands {
 // ------------------------------------------------------------------ audio (tiny synthesized effects)
 const audio = {
   ctx: null, on: true,
-  unlock() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.on = false; } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  sfx: null, music: null, musicKey: null,
+  flap(size = 0.5, pan = 0) { if (this.on && this.sfx) try { this.sfx.flap({ size, up: true, pan }); } catch (e) {} },
+  song(key, score) {
+    if (!this.on || !this.ctx) { this.wantSong = [key, score]; return; }
+    if (this.musicKey === key) return; this.musicKey = key;
+    try { if (this.music) this.music.stop(); this.music = new FeltPianoPlayer({ ...score, gain: 0.32 }); this.music.unlock(this.ctx); this.music.start(); } catch (e) {}
+  },
+  unlock() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.sfx = new PaperSound({ volume: 0.5 }); this.sfx.unlock(this.ctx); } catch (e) { this.on = false; } if (this.wantSong) { const [k, sc] = this.wantSong; this.wantSong = null; this.song(k, sc); } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
   play(type) {
     if (!this.on || !this.ctx) return;
     const a = this.ctx, t = a.currentTime, g = a.createGain(); g.connect(a.destination);
@@ -206,16 +218,17 @@ const audio = {
 };
 
 // ------------------------------------------------------------------ stages (stages.js) and menu helpers
-const STAGES = window.STAGES, THUMBS = [], MENU_ANIMS = {}, WIPE = 12;
+const STAGES = window.STAGES, THUMBS = [], MENU_ANIMS = {}, MENU_PUP = {}, WIPE = 12;
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 let stageCur = null;
 function useStage(i) { stageCur = STAGES[i]; }
+function fxTicks(id, act) { const a = ART[id].data.actions[act]; return a ? Math.max(1, a.frames.reduce((s, f) => s + Math.max(1, f[2]), 0)) : 20; }
 function drawStage(camX) { stageCur.draw(ctx, camX, game.t, game.hype || 0); }
 function buildStages() {
   STAGES.forEach((st, i) => {
     st.build();
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    st.draw(x, STAGE_W / 2, 0, 0); THUMBS[i] = c;
+    st.draw(x, STAGE_W / 2, 0, 0); st.drawFront(x, STAGE_W / 2, 0, 0); THUMBS[i] = c;
   });
 }
 const SPECIAL_NAMES = { monica: { 1000: 'INSTANT PAYOUT', 1100: 'ZERO-FEE KICK', 810: 'KYC CHECK' }, vendor: { 1000: 'PARALLEL RATE RUSH', 1200: 'PRICE CRASH', 1100: 'HIDDEN CHARGES', 3200: 'THE FINAL PRICE', 810: 'FEED ME YOUR FEES' } };
@@ -229,6 +242,7 @@ class Fighter {
     this.reset();
   }
   reset() {
+    this.pup = PUP.newState();
     this.x = this.side === 0 ? STAGE_W / 2 - 90 : STAGE_W / 2 + 90; this.y = 0; this.vx = 0; this.vy = 0;
     this.facing = this.side === 0 ? 1 : -1; this.life = this.c.life; this.lifeShown = this.life;
     this.hitpause = 0; this.stun = 0; this.juggle = 0; this.combo = 0; this.buff = 0; this.ko = false;
@@ -444,6 +458,7 @@ class Fighter {
     }
     if (this.buff > 0) this.buff--;
     this.anim.step();
+    PUP.step(this.pup, this.id, this.anim.act, this.anim.elem, this.x, this.facing);
   }
   takeDamage(d, from, game) {
     this.life = Math.max(0, this.life - d);
@@ -459,8 +474,7 @@ class Fighter {
     return out;
   }
   draw(camOff) {
-    const f = this.anim.frame;
-    drawSpr(this.id, `${f[0]},${f[1]}`, this.x - camOff + f[5] * this.facing, FLOOR + this.y + f[6], this.facing);
+    PUP.draw(ctx, this.pup, this.id, this.x - camOff, FLOOR + this.y, this.facing, { pop: this.pop === undefined ? 1 : this.pop });
   }
 }
 
@@ -483,6 +497,8 @@ const game = {
     for (const f of this.fighters) { f.reset(); f.power = this.round === 1 ? 0 : f.power; }
     this.explods = []; this.timer = 99; this.timerSub = 0; this.fighting = false; this.koT = 0; this.winner = null;
     this.camX = STAGE_W / 2; this.callouts = []; this.hype = 0;
+    stageCur.fold(this.t); for (const f of this.fighters) { f.pop = 0; f.popV = 0; f.popAt = this.t + 36; }
+    audio.song(stageCur.id, stageCur.music);
     this.setBanner(this.isFinal() ? 'FINAL ROUND' : `ROUND ${this.round}`, 'round', 75, () => { audio.play('round'); this.setBanner('FIGHT!', 'fight', 42, () => { this.fighting = true; }); });
     audio.play('round');
   },
@@ -584,9 +600,11 @@ const game = {
     this.t++;
     for (const p of this.pads) p.poll();
     tapped.clear();
-    for (const k in MENU_ANIMS) MENU_ANIMS[k].step();
+    for (const k in MENU_ANIMS) { const a = MENU_ANIMS[k]; a.step(); if (!MENU_PUP[k]) MENU_PUP[k] = PUP.newState(); PUP.step(MENU_PUP[k], a.owner, a.act, a.elem, 0); }
     if (this.wipe) { this.wipe.t++; if (this.wipe.t === WIPE) this.wipe.fn(); if (this.wipe.t >= WIPE * 2) this.wipe = null; menuPress = []; this.tap = undefined; return; }
-    if (this.scene !== 'fight') return this.menuTick();
+    for (const st of STAGES) { const n = st.update(this.t); if (n && (st === stageCur || this.scene === 'stage')) audio.flap(0.35 + Math.min(0.4, n * 0.05), (Math.random() - 0.5) * 0.6); }
+    if (this.scene === 'fight') for (const f of this.fighters) { if (f.pop !== undefined && this.t >= f.popAt && f.pop < 1.2) { if (this.t === f.popAt) audio.flap(0.7, f.side ? 0.4 : -0.4); f.popV += (1 - f.pop) * 0.18; f.popV *= 0.72; f.pop += f.popV; if (Math.abs(1 - f.pop) < 0.002 && Math.abs(f.popV) < 0.002) f.pop = 1; } }
+    if (this.scene !== 'fight') { if (this.scene === 'title' || this.scene === 'select') audio.song('menu', STAGES[1].music); return this.menuTick(); }
     const [a, b] = this.fighters;
     // commands are read every tick so motion inputs survive hit pause
     a.cmd.update(a.pad, a.facing); b.cmd.update(b.pad, b.facing);
@@ -641,7 +659,7 @@ const game = {
   },
   endRound() {
     const champ = this.fighters.find(f => f.wins >= 2);
-    if (champ) { this.go('result', () => { this.resultWinner = champ; this.menuIdx = 0; MENU_ANIMS.win = new Anim(champ.id, 181); }); return; }
+    if (champ) { this.go('result', () => { this.resultWinner = champ; this.menuIdx = 0; MENU_ANIMS.win = new Anim(champ.id, 181); MENU_PUP.win = null; }); return; }
     this.round++; this.newRound();
   },
 
@@ -687,8 +705,8 @@ const game = {
     } else if (S === 'stage') {
       const n = STAGES.length + 1;
       if (back) return this.go('select', () => { this.selDone = [false, this.mode !== 'versus']; });
-      if (left) { this.stageSel = (this.stageSel + n - 1) % n; audio.play('menu'); }
-      if (right) { this.stageSel = (this.stageSel + 1) % n; audio.play('menu'); }
+      if (left) { this.stageSel = (this.stageSel + n - 1) % n; audio.play('menu'); if (this.stageSel < STAGES.length) STAGES[this.stageSel].fold(this.t); }
+      if (right) { this.stageSel = (this.stageSel + 1) % n; audio.play('menu'); if (this.stageSel < STAGES.length) STAGES[this.stageSel].fold(this.t); }
       let pick = -1;
       if (tap !== undefined) { if (tap === this.stageSel) pick = tap; else { this.stageSel = tap; audio.play('menu'); } }
       else if (ok) pick = this.stageSel;
@@ -744,15 +762,26 @@ function dtext(str, x, y, size, color, align = 'center', outline = UI.ink, scale
   ctx.fillStyle = color; ctx.fillText(str, 0, 0); ctx.restore();
 }
 function slantPath(x, y, w, h, k) { ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + w + k, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); }
-function slant(x, y, w, h, k, color) { slantPath(x, y, w, h, k); ctx.fillStyle = color; ctx.fill(); }
-function idle(id, x, y, facing, scale = 2, anim) {
-  const a = anim || MENU_ANIMS[id]; const f = a.frame;
-  drawSpr(a.owner, `${f[0]},${f[1]}`, x + f[5] * facing * scale, y + f[6] * scale, facing, scale);
+let PAPER_PAT = null;
+function slant(x, y, w, h, k, color) {
+  if (w > 6 && h > 3) { ctx.save(); ctx.translate(1.6, 2); slantPath(x, y, w, h, k); ctx.fillStyle = 'rgba(58,34,16,0.22)'; ctx.fill(); ctx.restore(); }
+  slantPath(x, y, w, h, k); ctx.fillStyle = color; ctx.fill();
+  if (PAPER_PAT && w > 6 && h > 3) {
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = PAPER_PAT; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgba(74,40,18,0.55)'; ctx.lineWidth = 0.7; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + k + 1, y + 0.9); ctx.lineTo(x + w + k - 1, y + 0.9); ctx.strokeStyle = 'rgba(255,247,230,0.45)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore();
+  }
+}
+function idle(id, x, y, facing, scale = 1.6, anim) {
+  const key = anim ? 'win' : id, a = anim || MENU_ANIMS[id], st = MENU_PUP[key];
+  if (!st || !st.cur) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); PUP.draw(ctx, st, a.owner, 0, 0, facing, { big: true }); ctx.restore();
 }
 function shade(alpha) { ctx.fillStyle = `rgba(31,27,22,${alpha})`; ctx.fillRect(0, 0, W, H); }
-function paper() { // cream background with slow diagonal pinstripes
+function paper() { // cream cardstock with slow diagonal pinstripes
   ctx.fillStyle = UI.paper; ctx.fillRect(0, 0, W, H);
-  for (let i = -2; i < 24; i++) slant(i * 36 - (game.t * 0.25 % 36), 0, 10, H, 70, UI.paper2);
+  if (PAPER_PAT) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = PAPER_PAT; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  ctx.fillStyle = 'rgba(214,203,184,0.45)'; for (let i = -2; i < 24; i++) { slantPath(i * 36 - (game.t * 0.25 % 36), 0, 10, H, 70); ctx.fill(); }
 }
 
 // ---- in-fight HUD
@@ -760,7 +789,7 @@ function drawBar(f, mirrored) {
   ctx.save(); if (mirrored) { ctx.translate(W, 0); ctx.scale(-1, 1); }
   slant(6, 6, 56, 50, 6, UI.ink); slantPath(9, 9, 50, 44, 5); ctx.save(); ctx.clip();
   ctx.fillStyle = f.c.barDark; ctx.fillRect(0, 0, 70, 60);
-  const s = spr(f.id, '9000,0'); ctx.drawImage(ART[f.id].img, s[0], s[1], 64, 64, 2, 2, 64, 64); ctx.restore();
+  PUP.portrait(ctx, f.id, 4, 2, 58); ctx.restore();
   const x = 66, y = 12, w = 226, h = 14;
   slant(x - 3, y - 3, w + 6, h + 6, 9, UI.ink);
   slantPath(x, y, w, h, 7); ctx.save(); ctx.clip();
@@ -848,9 +877,8 @@ function drawCutIn() {
   slantPath(-40, 112, W + 80, 96, 30); ctx.clip();
   ctx.fillStyle = f.c.barDark; ctx.fillRect(0, 100, W, 120);
   for (let i = -2; i < 14; i++) { const x = ((i * 60 + game.t * 6) % (W + 120)) - 60; slant(x, 112, 18, 96, 30, f.c.bar); }
-  const s = spr(f.id, '9000,1');
   const px = right ? W - 230 + (1 - k) * 260 + out * 260 : -6 - (1 - k) * 260 - out * 260;
-  ctx.drawImage(ART[f.id].img, s[0], s[1] + 84, s[2], 120, Math.round(px), 100, s[2], 120);
+  PUP.portrait(ctx, f.id, Math.round(px) + 30, 70, 170, { facing: right ? -1 : 1 });
   ctx.restore();
   slant(-40, 108, W + 80, 4, 30, UI.paper); slant(-40, 208, W + 80, 4, 30, UI.paper);
   const tx = right ? 40 + (1 - k) * -300 : W - 40 + (1 - k) * 300;
@@ -864,14 +892,15 @@ function drawFight() {
   drawStage(game.camX - shakeX);
   for (const f of game.fighters) {
     const sx = Math.round(f.x - off), w = 30 - Math.min(16, Math.round(-f.y / 10));
-    ctx.fillStyle = stageCur.shadow; ctx.fillRect(sx - w, FLOOR - 2, w * 2, 4); ctx.fillRect(sx - w + 5, FLOOR - 3, w * 2 - 10, 6);
+    const pop = f.pop === undefined ? 1 : Math.max(0, Math.min(1, f.pop)); ctx.save(); ctx.globalAlpha = 0.5 * pop; ctx.fillStyle = stageCur.shadow; ctx.beginPath(); ctx.ellipse(sx + 4, FLOOR, w * 1.25, 5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 0.35 * pop; ctx.beginPath(); ctx.ellipse(sx + 2, FLOOR, w * 0.8, 3, 0, 0, 7); ctx.fill(); ctx.restore();
   }
-  const drawEx = back => { for (const e of game.explods) if (e.back === back) { const fr = e.anim.frame; drawSpr(e.id, `${fr[0]},${fr[1]}`, e.x - off, FLOOR + e.y, e.facing, e.scale || 1); } };
+  const drawEx = back => { for (const e of game.explods) if (e.back === back) { if (!e.kind) { e.kind = PFX.kindOf(e.id, e.anim.act); e.seed = (game.t * 7 + e.anim.act) % 97; e.dur = fxTicks(e.id, e.anim.act); } PFX.draw(ctx, e, Math.min(1, e.anim.total / e.dur), e.x - off, FLOOR + e.y); } };
   drawEx(true);
   const [a, b] = game.fighters;
   const top = (b.moveType() === 'A' || b.st === 810) && a.moveType() !== 'A' ? b : a;
   for (const f of top === a ? [b, a] : [a, b]) f.draw(off);
   drawEx(false);
+  stageCur.drawFront(ctx, game.camX - shakeX, game.t, game.hype || 0);
   ctx.restore();
   if (game.pauseT > 0) { drawCutIn(); game.pauseOwner.draw(off); drawEx(false); }
   hits = [];
@@ -919,7 +948,7 @@ function drawTitle() {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 250, W, 110); ctx.clip();
   stageCur.draw(ctx, STAGE_W / 2 + Math.sin(game.t / 260) * 160, game.t, 0.15); ctx.restore();
   ctx.fillStyle = UI.ink; ctx.fillRect(0, 248, W, 3);
-  idle('monica', 120, 352, 1); idle('vendor', 520, 352, -1);
+  idle('monica', 118, 352, 1, 1.75); idle('vendor', 522, 352, -1, 1.75);
   drawLogo(46);
   hits = [];
   if (game.titlePhase === 0) {
@@ -964,10 +993,10 @@ function drawSelect() {
   dtext('CHOOSE YOUR FIGHTER', W / 2, 20, 18, UI.ink, 'center', null);
   hits = [];
   ids.forEach((id, i) => {
-    const x = W / 2 - 58 + i * 64, y = 38, s = spr(id, '9000,0');
+    const x = W / 2 - 58 + i * 64, y = 38;
     const a1 = game.selIdx[0] === i, a2 = game.mode === 'versus' && game.selIdx[1] === i;
     ctx.fillStyle = a1 ? UI.gold : a2 ? '#5AA0D8' : UI.ink; ctx.fillRect(x - 3, y - 3, 58, 58);
-    ctx.drawImage(ART[id].img, s[0], s[1], 64, 64, x, y, 52, 52);
+    ctx.fillStyle = CHAR[id].barDark; ctx.fillRect(x, y, 52, 52); ctx.save(); ctx.beginPath(); ctx.rect(x, y, 52, 52); ctx.clip(); PUP.portrait(ctx, id, x - 2, y - 4, 56); ctx.restore();
     if (a1) { ctx.fillStyle = UI.gold; ctx.fillRect(x - 3, y - 3, 18, 12); text('P1', x, y - 2, 7, UI.ink, 'left'); }
     if (a2) { ctx.fillStyle = '#5AA0D8'; ctx.fillRect(x + 37, y + 43, 18, 12); text('P2', x + 40, y + 44, 7, UI.ink, 'left'); }
     hits.push([x - 3, y - 3, 58, 58, { kind: 'char', i }]);
@@ -1026,8 +1055,8 @@ function drawVS() {
   ctx.save(); slantPath(W / 2 - 30, -10, W, H + 20, 60); ctx.clip(); ctx.fillStyle = UI.paper2; ctx.fillRect(0, 0, W, H); ctx.restore();
   slant(-230 + 254 * k - 10, 36, 236, 290, 0, CHAR[a].bar);
   ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); slant(-230 + 254 * k - 10, 36, 236, 290, 0, CHAR[b].bar); ctx.restore();
-  drawSpr(a, '9000,1', -230 + 254 * k, 46);
-  ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); drawSpr(b, '9000,1', -230 + 254 * k, 46); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(-230 + 254 * k - 10, 36, 236, 290); ctx.clip(); idle(a, -230 + 254 * k + 108, 316, 1, 1.45); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(W - (-230 + 254 * k - 10) - 236, 36, 236, 290); ctx.clip(); idle(b, W - (-230 + 254 * k + 108), 316, -1, 1.45); ctx.restore();
   dtext('VS', W / 2, 168, 64, UI.gold, 'center', UI.ink, 0.6 + 0.4 * backOut((t - 8) / 10));
   dtext(CHAR[a].name, 132, 336, 18, UI.ink, 'center', null); dtext(CHAR[b].name, W - 132, 336, 18, UI.ink, 'center', null);
   if (stageCur) { slant(W / 2 - 64, 246, 128, 16, 5, UI.ink); text(stageCur.name, W / 2, 248, 8, UI.light, 'center'); }
@@ -1037,7 +1066,7 @@ function drawResult() {
   const w = game.resultWinner;
   paper();
   slant(100, 40, 150, H, 40, w.c.bar);
-  idle(w.id, 170, 350, 1, 2, MENU_ANIMS.win);
+  idle(w.id, 170, 350, 1, 1.6, MENU_ANIMS.win);
   text('WINNER', 370, 64, 8, UI.muted, 'left');
   dtext(w.c.name, 368, 92, 30, w.c.bar, 'left', null);
   const words = `"${INFO[w.id].quote}"`.split(' '); let line = '', ly = 116;
@@ -1104,7 +1133,7 @@ function setupTouchPad() {
   });
 }
 // toolbar
-document.getElementById('btn-sound').addEventListener('click', e => { audio.unlock(); audio.on = !audio.on; e.currentTarget.textContent = audio.on ? 'Sound: on' : 'Sound: off'; });
+document.getElementById('btn-sound').addEventListener('click', e => { audio.unlock(); audio.on = !audio.on; if (audio.music) audio.music.setMuted(!audio.on); e.currentTarget.textContent = audio.on ? 'Sound: on' : 'Sound: off'; });
 document.getElementById('btn-full').addEventListener('click', () => {
   const el = document.documentElement;
   try { if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {}
@@ -1135,10 +1164,11 @@ async function boot() {
   fit(); setupTouchPad(); requestAnimationFrame(frame);
   try { await Promise.race([Promise.all([document.fonts.load(`600 16px ${FONT}`), document.fonts.load(`700 16px ${FONT}`)]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   try { await Promise.race([document.fonts.load(`900 20px ${DISPLAY}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  await loadAssets(); buildStages(); useStage(0);
+  await loadAssets(); PUP.build(); PFX.build(); buildStages(); useStage(0);
+  { const sh = P2.paperSheet({ size: 256, color: '#f6f0e4', seed: 41 }); PAPER_PAT = ctx.createPattern(sh, 'repeat'); if (PAPER_PAT.setTransform) PAPER_PAT.setTransform(new DOMMatrix().scale(0.5)); }
   MENU_ANIMS.monica = new Anim('monica', 0); MENU_ANIMS.vendor = new Anim('vendor', 0); MENU_ANIMS.win = new Anim('monica', 181);
   game.scene = 'title';
-  window.__game = game;
+  window.__game = game; window.__useStage = useStage;
 }
 boot().catch(err => { game.scene = 'loading'; console.error(err); document.getElementById('err').textContent = 'Could not load the game files: ' + err.message; });
 })();

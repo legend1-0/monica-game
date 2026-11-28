@@ -24,3 +24,7 @@ A pixel-art 2D fighting game that runs in your browser. Monica, a Lagos fintech 
 
 ## Files
 `index.html`, `game.js` and `assets/` (sprite atlases and animation data). It's a static site with no build step.
+
+## Credits
+- Paper look, paper sound effects and the felt-piano music use the **papercraft** agent skill by xikhar (MIT): `lib/paperkit-2d.js`, `lib/paper-sound.js`, `lib/paper-music.js` (licence in `lib/LICENSE-papercraft`).
+- Characters, stages, moves and game code are original to this project.
